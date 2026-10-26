@@ -1,10 +1,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Event } from '../../src/lib/events';
 import { devpost } from './devpost';
+import { eventbrite, luma } from './jsonld';
 import { dedupe, merge, normalise } from './pipeline';
 import type { Source } from './types';
 
-const SOURCES: Source[] = [devpost];
+const SOURCES: Source[] = [devpost, luma, eventbrite];
 const FILE = 'data/events.json';
 
 const file = JSON.parse(readFileSync(FILE, 'utf8')) as { events: Event[] };
