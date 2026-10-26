@@ -38,7 +38,7 @@ Notes for next session:
 ## 2026-10-26 - Stage 3: mode logic library
 
 Built:
-- `src/lib/places.ts`: `PROVINCES` (9), `CITIES` (39, with province and lat/lon), `findCity` (case-insensitive, aliases like Port Elizabeth -> Gqeberha), `findProvince`.
+- `src/lib/places.ts`: `PROVINCES` (9), `CITIES` (40, with province and lat/lon), `findCity` (case-insensitive, aliases like Port Elizabeth -> Gqeberha), `findProvince`.
 - `src/lib/modes.ts`: `haversineKm`, `nearMe`, `onlineSouthAfrica`, `saFriendly`.
 - `src/lib/modes.test.ts`: 17 tests, including 11pm Alaska = 10am SA.
 
@@ -48,3 +48,16 @@ Behaviour to know (stage 4 relies on it):
 - Mode is not checked inside `saFriendly`; callers filter online first.
 
 TODO / shortcuts: no per-session schedule field, so a multi-day live event with times counts as friendly if any moment is. Not wired into the UI yet (stage 4). Run: `npm test`, `npm run build` (both pass).
+
+## 2026-10-26 - Stage 4: review fixes
+
+Done (items a-h):
+- `src/lib/dates.ts`: `toMs`, `wallToUtc`, `addDays`, `isIsoDate`, `todayInSA` (formatToParts; still re-exported from events.ts). A date-only end is the last millisecond of that day in the event's timezone (SAST if none); offset-less times are wall time in the timezone.
+- Validation, past-event dropping, sorting, `splitSections` and `formatDate`/`formatRange` all use it; day comparisons use `todayInSA(new Date(ms))`.
+- `isDate` is ISO 8601 only; `timezone` is checked with Intl. `parseEvents` warns and skips bad entries. `App.tsx` loads events once at module scope.
+- `splitSections`: ZA first (stable), "Happening now" sorted by end ascending. EventCard shows `locationText` (falls back to South Africa / Worldwide), which search also covers.
+- `--control-border: #6b7280` is about 4.8:1 on white and 4.5:1 on the page background; a test checks >= 3:1 from App.css.
+- places.ts: `joburg` alias and province abbreviations (kzn, gp, ...). Duplicate .gitignore line removed; city count fixed above.
+- Tests: 64 pass (`npm test`); `npm run build` passes.
+
+Notes: `dates.test.ts` reads `src/App.css` with node:fs (`@ts-ignore`, no @types/node) and must run from the repo root. Not eyeballed in a browser.
