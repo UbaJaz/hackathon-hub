@@ -23,7 +23,9 @@ function Section({ title, events }: { title: string; events: Event[] }) {
   );
 }
 
-export default function App({ events = loadEvents(), today = todayInSA() }: { events?: Event[]; today?: string }) {
+const EVENTS = loadEvents();
+
+export default function App({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today?: string }) {
   const [filters, setFilters] = useState(NO_FILTERS);
   const tags = useMemo(() => allTags(events), [events]);
   const { now, upcoming } = splitSections(filterEvents(events, filters), today);

@@ -1,10 +1,7 @@
 import type { Event } from '../lib/events';
-import { formatRange } from '../lib/view';
-
-const place = (e: Event) => [e.venue, e.city, e.province].filter(Boolean).join(', ');
+import { formatRange, locationText } from '../lib/view';
 
 export default function EventCard({ event: e }: { event: Event }) {
-  const where = place(e);
   return (
     <li className="card">
       <div className="badges">
@@ -16,7 +13,7 @@ export default function EventCard({ event: e }: { event: Event }) {
       <h3>{e.title}</h3>
       <p className="meta">{e.organiser}</p>
       <p>{formatRange(e)}</p>
-      {where && <p>{where}</p>}
+      <p>{locationText(e)}</p>
       {e.prize && <p className="prize">Prize: {e.prize}</p>}
       <ul className="tags" aria-label="Tags">
         {e.tags.map((t) => (

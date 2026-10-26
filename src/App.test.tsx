@@ -47,6 +47,33 @@ describe('view helpers', () => {
     expect(now.map((e) => e.id)).toEqual(['a']);
     expect(upcoming.map((e) => e.id)).toEqual(['b', 'c']);
   });
+  it('formats offset-less datetimes as wall time in the event timezone, shown in SAST', () => {
+    expect(formatDate('2026-11-05T09:00:00', 'America/New_York')).toBe('5 Nov 2026, 16:00 SAST');
+    expect(formatDate('2026-11-05T09:00:00')).toBe('5 Nov 2026, 09:00 SAST');
+    expect(formatRange({ start: '2026-11-05T09:00:00', end: '2026-11-05T17:00:00', timezone: 'America/New_York' })).toBe(
+      '5 Nov 2026, 16:00 SAST – 6 Nov 2026, 00:00 SAST',
+    );
+  });
+  it('compares SAST dates: a late-evening New York end still shows at 03:00 SAST on 6 Nov', () => {
+    const e = ev({ id: 'ny', start: '2026-11-01', end: '2026-11-05T22:00:00-05:00' });
+    expect(splitSections([e], '2026-11-06').now.map((x) => x.id)).toEqual(['ny']);
+    const late = ev({ id: 'late', start: '2026-11-05T22:00:00-05:00', end: '2026-11-06' }); // starts 6 Nov SAST
+    expect(splitSections([late], '2026-11-05').upcoming.map((x) => x.id)).toEqual(['late']);
+    expect(splitSections([late], '2026-11-06').now.map((x) => x.id)).toEqual(['late']);
+  });
+  it('shows South African events first and sorts "now" by closing soonest', () => {
+    const list = [
+      ev({ id: 'w1', country: null, start: '2026-11-01', end: '2026-11-03' }),
+      ev({ id: 'za-late', start: '2026-10-01', end: '2026-12-01' }),
+      ev({ id: 'za-soon', start: '2026-10-01', end: '2026-11-02' }),
+      ev({ id: 'u-w', country: 'US', start: '2026-11-10', end: '2026-11-11' }),
+      ev({ id: 'u-za', start: '2026-11-12', end: '2026-11-13' }),
+    ];
+    const { now, upcoming } = splitSections(list, '2026-10-26');
+    expect(now.map((e) => e.id)).toEqual(['za-soon', 'za-late']);
+    expect(upcoming.map((e) => e.id)).toEqual(['u-za', 'w1', 'u-w']);
+    expect(splitSections(list, '2026-11-01').now.map((e) => e.id)).toEqual(['za-soon', 'za-late', 'w1']);
+  });
   it('filters by query, kind and tag', () => {
     expect(filterEvents(events, { ...NO_FILTERS, query: 'cape' }).map((e) => e.id)).toEqual(['b']);
     expect(filterEvents(events, { ...NO_FILTERS, kind: 'competition' }).map((e) => e.id)).toEqual(['b']);
@@ -90,6 +117,20 @@ describe('App', () => {
     fireEvent.change(screen.getByLabelText('Tag'), { target: { value: 'robotics' } });
     expect(screen.queryByText('Running Hack')).toBeNull();
     expect(screen.getByText('Later Cup')).toBeTruthy();
+  });
+
+  it('shows South Africa or Worldwide when there is no venue, city or province, and searches it', () => {
+    render(
+      <App
+        events={[ev({ id: 'z', title: 'ZA Online' }), ev({ id: 'g', title: 'Global Jam', country: null })]}
+        today={today}
+      />,
+    );
+    expect(screen.getByText('South Africa')).toBeTruthy();
+    expect(screen.getByText('Worldwide')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'worldwide' } });
+    expect(screen.queryByText('ZA Online')).toBeNull();
+    expect(screen.getByText('Global Jam')).toBeTruthy();
   });
 
   it('shows an empty message when nothing matches', () => {

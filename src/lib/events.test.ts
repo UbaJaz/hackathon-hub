@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loadEvents, parseEvents, todayInSA, validateEvent } from './events';
 
 const base = {
@@ -37,6 +37,23 @@ describe('validateEvent', () => {
     expect(() => validateEvent(ev(over))).toThrow(`invalid event x: bad ${field}`);
   });
 
+  it('treats a date-only end as the end of that day', () => {
+    expect(validateEvent(ev({ start: '2026-11-10T09:00:00+02:00', end: '2026-11-10' })).id).toBe('x');
+  });
+
+  it.each(['November 10, 2026', '2026/11/10', '10 Nov 2026', '2026-11-10 09:00', '2026-13-45'])(
+    'rejects non-ISO start %s',
+    (start) => {
+      expect(() => validateEvent(ev({ start }))).toThrow('bad start');
+    },
+  );
+
+  it('validates timezone', () => {
+    expect(validateEvent(ev({ timezone: 'America/Anchorage' })).id).toBe('x');
+    expect(() => validateEvent(ev({ timezone: 'Mars/Olympus' }))).toThrow('bad timezone');
+    expect(() => validateEvent(ev({ timezone: 5 }))).toThrow('bad timezone');
+  });
+
   it('rejects non-objects', () => {
     expect(() => validateEvent(null)).toThrow('bad object');
   });
@@ -71,8 +88,34 @@ describe('parseEvents', () => {
     expect(out.map((e) => e.id)).toEqual(['a', 'b', 'c']);
   });
 
-  it('throws on an invalid entry', () => {
-    expect(() => parseEvents([ev({ kind: 'nope' })], now)).toThrow('bad kind');
+  it('skips invalid entries with a warning instead of throwing', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const out = parseEvents([ev({ id: 'bad', kind: 'nope' }), ev({ id: 'ok', start: '2026-11-06', end: '2026-11-07' })], now);
+    expect(out.map((e) => e.id)).toEqual(['ok']);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('invalid event bad: bad kind'));
+    warn.mockRestore();
+  });
+
+  it('keeps an event that ends 22:00 in New York on 5 Nov (03:00 SAST on 6 Nov) until 6 Nov', () => {
+    const e = ev({ id: 'ny', start: '2026-11-05T09:00:00-05:00', end: '2026-11-05T22:00:00-05:00' });
+    expect(parseEvents([e], new Date('2026-11-06T01:30:00Z')).map((x) => x.id)).toEqual(['ny']); // 03:30 SAST 6 Nov
+    expect(parseEvents([e], new Date('2026-11-06T22:30:00Z'))).toEqual([]); // 00:30 SAST 7 Nov
+  });
+
+  it('treats an offset-less end as wall time in the event timezone', () => {
+    const e = ev({ id: 'w', timezone: 'America/New_York', start: '2026-11-05T09:00:00', end: '2026-11-05T22:00:00' });
+    expect(parseEvents([e], new Date('2026-11-06T01:30:00Z')).map((x) => x.id)).toEqual(['w']);
+  });
+
+  it('sorts by instant, not by string', () => {
+    const out = parseEvents(
+      [
+        ev({ id: 'late', start: '2026-11-10T09:00:00-05:00', end: '2026-11-10T10:00:00-05:00' }), // 16:00 SAST
+        ev({ id: 'early', start: '2026-11-10T12:00:00+02:00', end: '2026-11-10T13:00:00+02:00' }),
+      ],
+      now,
+    );
+    expect(out.map((e) => e.id)).toEqual(['early', 'late']);
   });
 });
 

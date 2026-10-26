@@ -60,6 +60,18 @@ export const CITIES: Place[] = [
   { name: 'Klerksdorp', province: 'North West', lat: -26.8521, lon: 26.6667 },
 ];
 
+const PROVINCE_ALIASES: Record<string, string> = {
+  kzn: 'KwaZulu-Natal',
+  gp: 'Gauteng',
+  wc: 'Western Cape',
+  ec: 'Eastern Cape',
+  nc: 'Northern Cape',
+  nw: 'North West',
+  fs: 'Free State',
+  lp: 'Limpopo',
+  mp: 'Mpumalanga',
+};
+
 const norm = (s: string) => s.trim().toLowerCase();
 
 // Common alternative names seen on event pages.
@@ -69,6 +81,7 @@ const ALIASES: Record<string, string> = {
   nelspruit: 'mbombela',
   witbank: 'emalahleni',
   jozi: 'johannesburg',
+  joburg: 'johannesburg',
   tshwane: 'pretoria',
 };
 
@@ -82,5 +95,6 @@ export function findCity(name?: string | null): Place | undefined {
 export function findProvince(name?: string | null): string | undefined {
   if (!name) return undefined;
   const n = norm(name);
-  return PROVINCES.find((p) => norm(p) === n);
+  const key = PROVINCE_ALIASES[n] ? norm(PROVINCE_ALIASES[n]) : n;
+  return PROVINCES.find((p) => norm(p) === key);
 }

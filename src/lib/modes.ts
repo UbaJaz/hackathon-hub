@@ -1,7 +1,7 @@
 import type { Event } from './events';
+import { SA_TZ, addDays, toMs, wallToUtc } from './dates';
 import { findCity, findProvince } from './places';
 
-const SA_TZ = 'Africa/Johannesburg';
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 const SAST_OFFSET = 2 * HOUR; // South Africa has no DST
@@ -50,42 +50,6 @@ export function nearMe(events: Event[], opts: NearMeOptions): Event[] {
 
 export function onlineSouthAfrica(events: Event[]): Event[] {
   return events.filter((e) => e.mode === 'online' && e.country === 'ZA');
-}
-
-/** Offset (ms) of a zone from UTC at a given instant. */
-function zoneOffsetMs(utcMs: number, tz: string): number {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-US', {
-      timeZone: tz,
-      hourCycle: 'h23',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    })
-      .formatToParts(new Date(utcMs))
-      .map((x) => [x.type, Number(x.value)]),
-  );
-  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(utcMs / 1000) * 1000;
-}
-
-/** UTC ms of a wall-clock time ("YYYY-MM-DD", "HH:MM[:SS]") in an IANA zone. */
-function wallToUtc(date: string, time: string, tz: string): number {
-  const guess = Date.parse(`${date}T${time.length === 5 ? `${time}:00` : time}Z`);
-  const first = guess - zoneOffsetMs(guess, tz);
-  return guess - zoneOffsetMs(first, tz);
-}
-
-const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-
-/** Parses an event start/end to UTC ms. Date-only ends mean the end of that day. */
-function toMs(value: string, tz: string, isEnd: boolean): number {
-  if (!value.includes('T')) return wallToUtc(isEnd ? addDays(value, 1) : value, '00:00', tz);
-  if (/(Z|[+-]\d\d:?\d\d)$/i.test(value)) return Date.parse(value);
-  const [d, t] = value.split('T');
-  return wallToUtc(d, t, tz);
 }
 
 /** Does [s, e] overlap 08:00-22:00 SAST on any day? */

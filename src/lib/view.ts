@@ -1,22 +1,31 @@
+import { SA_TZ, todayInSA, toMs } from './dates';
 import type { Event } from './events';
 
 export const WINDOW_END = '2026-12-31';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-const fmt = (d: string, opts: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('en-GB', { timeZone: DATE_ONLY.test(d) ? 'UTC' : 'Africa/Johannesburg', ...opts }).format(
-    new Date(d),
-  );
+const fmt = (ms: number, tz: string, opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: tz, ...opts }).format(new Date(ms));
 
-/** "5 Nov 2026" for date-only values, "5 Nov 2026, 09:00 SAST" for datetimes (shown in SAST). */
-export function formatDate(d: string): string {
-  const day = fmt(d, { day: 'numeric', month: 'short', year: 'numeric' });
-  return DATE_ONLY.test(d) ? day : `${day}, ${fmt(d, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} SAST`;
+/**
+ * "5 Nov 2026" for date-only values, "5 Nov 2026, 09:00 SAST" for datetimes.
+ * Offset-less datetimes are wall time in `tz` (SAST if absent); output is always SAST.
+ */
+export function formatDate(d: string, tz?: string): string {
+  if (DATE_ONLY.test(d)) return fmt(Date.parse(d), 'UTC', { day: 'numeric', month: 'short', year: 'numeric' });
+  const ms = toMs(d, tz);
+  const day = fmt(ms, SA_TZ, { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${day}, ${fmt(ms, SA_TZ, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} SAST`;
 }
 
-export function formatRange(e: Pick<Event, 'start' | 'end'>): string {
-  const [s, t] = [formatDate(e.start), formatDate(e.end)];
+export function formatRange(e: Pick<Event, 'start' | 'end' | 'timezone'>): string {
+  const [s, t] = [formatDate(e.start, e.timezone), formatDate(e.end, e.timezone)];
   return s === t ? s : `${s} – ${t}`;
+}
+
+/** Where the event is: venue, city, province, else "South Africa" (ZA) or "Worldwide". */
+export function locationText(e: Event): string {
+  return [e.venue, e.city, e.province].filter(Boolean).join(', ') || (e.country === 'ZA' ? 'South Africa' : 'Worldwide');
 }
 
 export interface Filters {
@@ -34,16 +43,24 @@ export function filterEvents(events: Event[], f: Filters): Event[] {
     if (f.kind && e.kind !== f.kind) return false;
     if (f.tag && !e.tags.includes(f.tag)) return false;
     if (!q) return true;
-    return [e.title, e.organiser, e.city, e.province, e.venue, ...e.tags].some((s) => s?.toLowerCase().includes(q));
+    return [e.title, e.organiser, locationText(e), ...e.tags].some((s) => s.toLowerCase().includes(q));
   });
 }
 
-/** Splits into running-today vs starting later, dropping anything that starts after the window end. */
+const zaFirst = (events: Event[]) =>
+  [...events.filter((e) => e.country === 'ZA'), ...events.filter((e) => e.country !== 'ZA')];
+
+/**
+ * Splits into running-today vs starting later (by SAST date), dropping anything that starts after the
+ * window end. South African events come first; "now" is ordered by end, closing soonest first.
+ */
 export function splitSections(events: Event[], today: string): { now: Event[]; upcoming: Event[] } {
-  const inWindow = events.filter((e) => e.start.slice(0, 10) <= WINDOW_END);
+  const startDay = (e: Event) => todayInSA(new Date(toMs(e.start, e.timezone)));
+  const inWindow = events.filter((e) => startDay(e) <= WINDOW_END);
+  const byEnd = (a: Event, b: Event) => toMs(a.end, a.timezone, true) - toMs(b.end, b.timezone, true);
   return {
-    now: inWindow.filter((e) => e.start.slice(0, 10) <= today),
-    upcoming: inWindow.filter((e) => e.start.slice(0, 10) > today),
+    now: zaFirst(inWindow.filter((e) => startDay(e) <= today).sort(byEnd)),
+    upcoming: zaFirst(inWindow.filter((e) => startDay(e) > today)),
   };
 }
 
