@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.linkedin-profile/
+.env
+*.onetoc2
+
+# OneNote junk
+*.onetoc2
+*.one
