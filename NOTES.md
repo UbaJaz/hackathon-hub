@@ -77,3 +77,21 @@ Notes for next session:
 - Hybrid events appear only under Near me, never under the online tabs.
 - Not eyeballed in a browser; CSS was only built.
 - Tests that re-render must call `cleanup()` (not a stale `unmount`) to avoid duplicate DOM.
+
+## 2026-10-27 - Stage 6: scraper framework and Devpost
+
+Built (`scripts/scrape/`):
+- `types.ts`: `Source { name, fetch(), parse(raw) }`.
+- `pipeline.ts`: `normaliseUrl`, `sameEvent` (same URL, or same start day + equal/contained title), `normalise` (trim, lowercase tags, then `validateEvent`), `dedupe`, `merge`. Merge never touches a verified entry; an unverified one is refreshed only by a scraped event with the same id; any other match counts as a duplicate and is skipped.
+- `devpost.ts`: pages through the public API (max 10 pages), parses the display string `submission_period_dates` ("Oct 16 - Nov 10, 2026" etc.) to ISO dates, keeps `Online` and African locations (name -> ISO table), maps SA city/province via places.ts. Ids are `devpost-<subdomain>`; scraped events are `verified: false`.
+- `index.ts`: runs all sources (one failing source is logged, not fatal), merges into `data/events.json` (keeps one event per line) and prints a summary.
+- `tests/scrape.test.ts` + `tests/fixtures/devpost.json`: 8 tests, offline. `tsx` added as a dev dependency.
+
+Run: `npm run scrape` (needs network), `npm test` (76 pass), `npm run build` passes.
+
+Notes for next session:
+- First live run: 90 fetched, 62 kept, 41 added (the rest duplicates of the seed). The data commit also reformats the old seed lines slightly (JSON spacing only).
+- The Devpost JSON shape was written from memory of the API (`hackathons[]`, `displayed_location.location`, `submission_period_dates`, `themes`, `prize_amount`); the live run parsed it fine, but the fixture is hand-made, not a saved real response.
+- Devpost has no in-person vs hybrid flag; non-online African events are marked `in-person`. Online events get `country: null` (worldwide).
+- `scripts/` is only partly in tsconfig (`devpost.ts`, `pipeline.ts`), because there are no @types/node for `index.ts`; it is run by tsx and type-checked only loosely.
+- Re-running scrape also re-adds any scraped event you delete by hand from events.json.
