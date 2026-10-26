@@ -1,0 +1,56 @@
+{
+  "hackathons": [
+    {
+      "id": 1001,
+      "title": "Global Online AI Hack",
+      "displayed_location": { "icon": "globe", "location": "Online" },
+      "open_state": "open",
+      "url": "https://global-ai-hack.devpost.com/?ref_feature=challenge&ref_medium=discover",
+      "submission_period_dates": "Oct 16 - Nov 10, 2026",
+      "themes": [{ "id": 1, "name": "Machine Learning/AI" }, { "id": 2, "name": "Beginner Friendly" }],
+      "prize_amount": "$<span data-currency-value>67,500</span>",
+      "organization_name": "Acme Corp"
+    },
+    {
+      "id": 1002,
+      "title": "Cape Town Build Weekend",
+      "displayed_location": { "icon": "map", "location": "Cape Town, South Africa" },
+      "open_state": "upcoming",
+      "url": "https://cpt-build.devpost.com/",
+      "submission_period_dates": "Nov 20 - 22, 2026",
+      "themes": [{ "id": 3, "name": "Web" }],
+      "prize_amount": "$<span data-currency-value>0</span>",
+      "organization_name": "CPT Devs"
+    },
+    {
+      "id": 1003,
+      "title": "Nairobi Fintech Challenge",
+      "displayed_location": { "icon": "map", "location": "Nairobi, Kenya" },
+      "open_state": "upcoming",
+      "url": "https://nairobi-fintech.devpost.com/",
+      "submission_period_dates": "Dec 30, 2026 - Jan 15, 2027",
+      "themes": [],
+      "prize_amount": "",
+      "organization_name": ""
+    },
+    {
+      "id": 1004,
+      "title": "Boston Robotics Jam",
+      "displayed_location": { "icon": "map", "location": "Boston, MA" },
+      "open_state": "upcoming",
+      "url": "https://boston-robotics.devpost.com/",
+      "submission_period_dates": "Nov 5 - 7, 2026",
+      "themes": [],
+      "prize_amount": "",
+      "organization_name": "MIT"
+    },
+    {
+      "id": 1005,
+      "title": "Broken Entry",
+      "displayed_location": { "icon": "globe", "location": "Online" },
+      "open_state": "open",
+      "submission_period_dates": "sometime soon"
+    }
+  ],
+  "meta": { "total_count": 5, "per_page": 9 }
+}
