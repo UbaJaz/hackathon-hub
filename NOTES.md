@@ -34,3 +34,17 @@ Notes for next session:
 - Events with a datetime but no offset would be parsed in the viewer's local zone; the seed only has date-only values.
 - Stage 4's mode tabs should plug into `App.tsx` by pre-filtering `events` before `filterEvents`.
 - Not checked visually in a browser; CSS was only built, not eyeballed.
+
+## 2026-10-26 - Stage 3: mode logic library
+
+Built:
+- `src/lib/places.ts`: `PROVINCES` (9), `CITIES` (39, with province and lat/lon), `findCity` (case-insensitive, aliases like Port Elizabeth -> Gqeberha), `findProvince`.
+- `src/lib/modes.ts`: `haversineKm`, `nearMe`, `onlineSouthAfrica`, `saFriendly`.
+- `src/lib/modes.test.ts`: 17 tests, including 11pm Alaska = 10am SA.
+
+Behaviour to know (stage 4 relies on it):
+- `nearMe`: only in-person/hybrid events with country ZA. With `city`: distance from that city to the event's city (event city must be in places.ts, otherwise it drops out). With only `province`: matches the event's province (or its city's province); radius ignored. With neither: all in-person/hybrid SA events. Unknown city/province returns [].
+- `saFriendly`: events with a time part use it (event `timezone`, or SAST if absent; explicit offsets win) and are true if the span overlaps 08:00-22:00 SAST. Date-only events with a `timezone` use 09:00-17:00 there on each day (ranges over 7 days are true). Date-only without a timezone are treated as async, so true. Touching the edge (ends 08:00, starts 22:00) is false.
+- Mode is not checked inside `saFriendly`; callers filter online first.
+
+TODO / shortcuts: no per-session schedule field, so a multi-day live event with times counts as friendly if any moment is. Not wired into the UI yet (stage 4). Run: `npm test`, `npm run build` (both pass).
