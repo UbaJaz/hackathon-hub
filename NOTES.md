@@ -95,3 +95,17 @@ Notes for next session:
 - Devpost has no in-person vs hybrid flag; non-online African events are marked `in-person`. Online events get `country: null` (worldwide).
 - `scripts/` is only partly in tsconfig (`devpost.ts`, `pipeline.ts`), because there are no @types/node for `index.ts`; it is run by tsx and type-checked only loosely.
 - Re-running scrape also re-adds any scraped event you delete by hand from events.json.
+
+## 2026-10-27 - Stage 7: Luma and Eventbrite sources
+
+Built (`scripts/scrape/jsonld.ts`, wired into `index.ts` as `luma` and `eventbrite`):
+- `jsonLdEvents(html)`: cheerio, reads every `application/ld+json` block (arrays, `@graph`, `ItemList` > `item`); a broken block is skipped.
+- `toEvent`: keeps events whose title/description mention hackathon/datathon/competition/challenge/contest etc.; online (VirtualLocation / OnlineEventAttendanceMode) -> `country: null`; Mixed or virtual+place -> `hybrid`; in-person only when the address country is ZA (other countries dropped). Province/city from `findCity(addressLocality)` then `findProvince(addressRegion)`. Offset-less times in SA events get `timezone: Africa/Johannesburg`. Scraped events are `verified: false`.
+- `jsonLdSource`: fetches search pages (1 s pause between requests, a failed page is logged and skipped; throws only if nothing loads). Eventbrite uses `/d/south-africa[--city]/hackathon/` for South Africa, Johannesburg, Cape Town, Durban, Pretoria (the search page itself carries an ItemList of Events). Luma uses `lu.ma/search?q=hackathon <place>` and follows single-segment event links (max 25 pages).
+- `cheerio` added as a dependency. `tests/jsonld.test.ts` + 3 HTML fixtures: 7 new tests (83 total pass), `npm run build` passes.
+
+Notes for next session:
+- Not run against the live sites. The search URLs and the Luma link pattern are from memory; Luma search is probably client-rendered, so it may return nothing until the URLs/pattern are checked by hand (stage 8's generic JSON-LD source with `data/sources.json` can reuse `jsonLdSource`).
+- Fixtures are hand-written in the JSON-LD shape, not saved real pages.
+- HTML entities in names/descriptions are not decoded.
+- In-person events outside ZA are dropped (unlike Devpost, which keeps Africa).
