@@ -5,7 +5,13 @@ import App from './App';
 import type { Event } from './lib/events';
 import { filterEvents, formatDate, formatRange, NO_FILTERS, splitSections } from './lib/view';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+const tabs = () => within(screen.getByRole('group', { name: 'Mode' }));
+const openTab = (name: RegExp) => fireEvent.click(tabs().getByRole('button', { name }));
 
 const ev = (o: Partial<Event>): Event => ({
   id: 'x',
@@ -82,7 +88,11 @@ describe('view helpers', () => {
 });
 
 describe('App', () => {
-  const renderApp = () => render(<App events={events} today={today} />);
+  const renderApp = () => {
+    const r = render(<App events={events} today={today} />);
+    openTab(/online in sa/i);
+    return r;
+  };
 
   it('shows sections and hides events beyond the window', () => {
     renderApp();
@@ -126,11 +136,71 @@ describe('App', () => {
         today={today}
       />,
     );
+    openTab(/online worldwide/i);
     expect(screen.getByText('South Africa')).toBeTruthy();
     expect(screen.getByText('Worldwide')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'worldwide' } });
     expect(screen.queryByText('ZA Online')).toBeNull();
     expect(screen.getByText('Global Jam')).toBeTruthy();
+  });
+
+  describe('modes', () => {
+    const modeEvents = [
+      ev({ id: 'ct', title: 'Cape Hack', mode: 'in-person', city: 'Cape Town', province: 'Western Cape' }),
+      ev({ id: 'st', title: 'Stellies Hack', mode: 'in-person', city: 'Stellenbosch', province: 'Western Cape' }),
+      ev({ id: 'jb', title: 'Joburg Hack', mode: 'in-person', city: 'Johannesburg', province: 'Gauteng' }),
+      ev({ id: 'sa', title: 'SA Online' }),
+      ev({ id: 'w', title: 'World Online', country: 'US', start: '2026-11-01T14:00:00+02:00', end: '2026-11-01T18:00:00+02:00' }),
+      ev({ id: 'night', title: 'Night Online', country: 'US', start: '2026-11-01T23:00:00+02:00', end: '2026-11-02T03:00:00+02:00' }),
+    ];
+    const renderModes = (list = modeEvents) => render(<App events={list} today={today} />);
+
+    it('shows counts per tab and filters by tab', () => {
+      renderModes();
+      expect(screen.getByRole('button', { name: 'Near me (3)' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Online in SA (1)' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Online worldwide (2)' })).toBeTruthy();
+      expect(screen.getByText('Cape Hack')).toBeTruthy();
+      expect(screen.queryByText('SA Online')).toBeNull();
+      openTab(/online worldwide/i);
+      expect(screen.getByText('World Online')).toBeTruthy();
+      expect(screen.queryByText('Night Online')).toBeNull();
+    });
+
+    it('narrows Near me by province, city and radius, and remembers the choice', () => {
+      const { unmount } = renderModes();
+      fireEvent.change(screen.getByLabelText('Province'), { target: { value: 'Western Cape' } });
+      expect(screen.queryByText('Joburg Hack')).toBeNull();
+      fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Cape Town' } });
+      fireEvent.change(screen.getByLabelText(/radius/i), { target: { value: '20' } });
+      expect(screen.queryByText('Stellies Hack')).toBeNull();
+      fireEvent.change(screen.getByLabelText(/radius/i), { target: { value: '100' } });
+      expect(screen.getByText('Stellies Hack')).toBeTruthy();
+      unmount();
+      renderModes();
+      expect((screen.getByLabelText('Province') as HTMLSelectElement).value).toBe('Western Cape');
+      expect((screen.getByLabelText('City') as HTMLSelectElement).value).toBe('Cape Town');
+      expect((screen.getByLabelText(/radius/i) as HTMLInputElement).value).toBe('100');
+      openTab(/online in sa/i);
+      cleanup();
+      renderModes();
+      expect(tabs().getByRole('button', { name: /online in sa/i }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('ignores corrupt stored preferences', () => {
+      localStorage.setItem('hackathon-hub:mode', '{"tab":"x","province":"Narnia","radiusKm":-5}');
+      renderModes();
+      expect((screen.getByLabelText('Province') as HTMLSelectElement).value).toBe('');
+      expect(screen.getByRole('button', { name: /near me/i }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('suggests other modes when a tab is empty', () => {
+      renderModes();
+      fireEvent.change(screen.getByLabelText('Province'), { target: { value: 'Limpopo' } });
+      expect(screen.getByRole('status').textContent).toContain('Nothing in this mode');
+      fireEvent.click(within(screen.getByRole('status')).getByRole('button', { name: /online in sa/i }));
+      expect(screen.getByText('SA Online')).toBeTruthy();
+    });
   });
 
   it('shows an empty message when nothing matches', () => {

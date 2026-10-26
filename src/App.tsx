@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import EventCard from './components/EventCard';
 import { loadEvents, todayInSA, type Event } from './lib/events';
+import { CITIES, PROVINCES } from './lib/places';
+import { nearMe, onlineSouthAfrica, saFriendly } from './lib/modes';
 import { NO_FILTERS, allTags, filterEvents, splitSections } from './lib/view';
 import './App.css';
 
@@ -25,17 +27,116 @@ function Section({ title, events }: { title: string; events: Event[] }) {
 
 const EVENTS = loadEvents();
 
+type Tab = 'near' | 'sa' | 'world';
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'near', label: 'Near me' },
+  { id: 'sa', label: 'Online in SA' },
+  { id: 'world', label: 'Online worldwide' },
+];
+const STORAGE_KEY = 'hackathon-hub:mode';
+const RADIUS_MAX = 1500;
+const DEFAULT_PREFS = { tab: 'near' as Tab, province: '', city: '', radiusKm: 100 };
+type Prefs = typeof DEFAULT_PREFS;
+
+function loadPrefs(): Prefs {
+  try {
+    const p = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    const radius = Number(p.radiusKm);
+    return {
+      tab: TABS.some((t) => t.id === p.tab) ? p.tab : DEFAULT_PREFS.tab,
+      province: PROVINCES.includes(p.province) ? p.province : '',
+      city: CITIES.some((c) => c.name === p.city) ? p.city : '',
+      radiusKm: radius >= 10 && radius <= RADIUS_MAX ? radius : DEFAULT_PREFS.radiusKm,
+    };
+  } catch {
+    return DEFAULT_PREFS;
+  }
+}
+
+function forTab(events: Event[], tab: Tab, p: Prefs): Event[] {
+  if (tab === 'near') return nearMe(events, { province: p.province || undefined, city: p.city || undefined, radiusKm: p.radiusKm });
+  if (tab === 'sa') return onlineSouthAfrica(events);
+  return events.filter((e) => e.mode === 'online' && saFriendly(e));
+}
+
 export default function App({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today?: string }) {
   const [filters, setFilters] = useState(NO_FILTERS);
+  const [prefs, setPrefs] = useState(loadPrefs);
   const tags = useMemo(() => allTags(events), [events]);
-  const { now, upcoming } = splitSections(filterEvents(events, filters), today);
+  const update = (patch: Partial<Prefs>) => {
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* storage blocked: the choice just isn't remembered */
+    }
+  };
+  const searched = filterEvents(events, filters);
+  const counts = Object.fromEntries(
+    TABS.map((t) => {
+      const s = splitSections(forTab(searched, t.id, prefs), today);
+      return [t.id, s.now.length + s.upcoming.length];
+    }),
+  ) as Record<Tab, number>;
+  const { now, upcoming } = splitSections(forTab(searched, prefs.tab, prefs), today);
   const set = (k: keyof typeof filters) => (ev: { target: { value: string } }) =>
     setFilters({ ...filters, [k]: ev.target.value });
+  const cities = CITIES.filter((c) => !prefs.province || c.province === prefs.province);
+  const others = TABS.filter((t) => t.id !== prefs.tab && counts[t.id] > 0);
 
   return (
     <main>
       <h1>Hackathon Hub South Africa</h1>
       <p className="meta">Hackathons and competitions until 31 Dec 2026. Times in SAST.</p>
+      <div className="tabs" role="group" aria-label="Mode">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" aria-pressed={prefs.tab === t.id} onClick={() => update({ tab: t.id })}>
+            {t.label} ({counts[t.id]})
+          </button>
+        ))}
+      </div>
+      {prefs.tab === 'near' && (
+        <div className="filters near">
+          <label>
+            Province
+            <select
+              value={prefs.province}
+              onChange={(e) => {
+                const province = e.target.value;
+                const keep = CITIES.find((c) => c.name === prefs.city)?.province === province;
+                update({ province, city: keep ? prefs.city : '' });
+              }}
+            >
+              <option value="">All provinces</option>
+              {PROVINCES.map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            City
+            <select value={prefs.city} onChange={(e) => update({ city: e.target.value })}>
+              <option value="">Any city</option>
+              {cities.map((c) => (
+                <option key={c.name}>{c.name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Radius: {prefs.radiusKm} km
+            <input
+              type="range"
+              min={10}
+              max={RADIUS_MAX}
+              step={10}
+              value={prefs.radiusKm}
+              disabled={!prefs.city}
+              onChange={(e) => update({ radiusKm: Number(e.target.value) })}
+            />
+          </label>
+        </div>
+      )}
       <form className="filters" role="search" onSubmit={(e) => e.preventDefault()}>
         <label>
           Search
@@ -59,6 +160,20 @@ export default function App({ events = EVENTS, today = todayInSA() }: { events?:
           </select>
         </label>
       </form>
+      {now.length + upcoming.length === 0 && (
+        <p className="empty" role="status">
+          Nothing in this mode.
+          {others.length > 0 && ' Try '}
+          {others.map((t, i) => (
+            <span key={t.id}>
+              {i > 0 && ' or '}
+              <button type="button" className="link" onClick={() => update({ tab: t.id })}>
+                {t.label} ({counts[t.id]})
+              </button>
+            </span>
+          ))}
+        </p>
+      )}
       <Section title="Happening now" events={now} />
       <Section title="Upcoming" events={upcoming} />
     </main>
