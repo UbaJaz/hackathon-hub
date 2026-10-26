@@ -3,7 +3,7 @@ status: approved
 title: Hackathon Hub (South Africa)
 stack: Vite + React + TypeScript / Vitest / Node scrapers (tsx, cheerio, playwright-core)
 test_command: npm test
-stages_per_day: 1
+stages_per_day: 3
 ---
 
 # Hackathon Hub (South Africa)
