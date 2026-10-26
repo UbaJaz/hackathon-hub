@@ -60,4 +60,20 @@ Done (items a-h):
 - places.ts: `joburg` alias and province abbreviations (kzn, gp, ...). Duplicate .gitignore line removed; city count fixed above.
 - Tests: 64 pass (`npm test`); `npm run build` passes.
 
-Notes: `dates.test.ts` reads `src/App.css` with node:fs (`@ts-ignore`, no @types/node) and must run from the repo root. Not eyeballed in a browser.
+Notes (stage 4): `dates.test.ts` reads `src/App.css` with node:fs (`@ts-ignore`, no @types/node) and must run from the repo root. Not eyeballed in a browser.
+
+## 2026-10-27 - Stage 5: mode UI
+
+Built (all in `src/App.tsx`, `src/App.css`, `src/App.test.tsx`):
+- Three tabs (Near me / Online in SA / Online worldwide) as `aria-pressed` buttons in a `role=group` "Mode", each with a count. Counts respect the search/kind/tag filters and the 31 Dec window.
+- Near me: province select, city select (limited to the chosen province), radius slider (10-1500 km, step 10, disabled until a city is chosen). Province-only ignores the radius (as `nearMe` does).
+- Online in SA = `onlineSouthAfrica`; Online worldwide = every online event where `saFriendly` is true (SA events included).
+- Tab, province, city and radius are saved in localStorage under `hackathon-hub:mode`; corrupt or unknown values fall back to defaults, and blocked storage is ignored.
+- Empty tab shows "Nothing in this mode." with buttons to the other tabs that have events.
+- Tests: 68 pass (`npm test`); `npm run build` passes. Existing App tests now click the "Online in SA" tab first, since Near me is the default tab.
+
+Notes for next session:
+- Default tab is Near me with no place chosen, which lists all in-person/hybrid SA events.
+- Hybrid events appear only under Near me, never under the online tabs.
+- Not eyeballed in a browser; CSS was only built.
+- Tests that re-render must call `cleanup()` (not a stale `unmount`) to avoid duplicate DOM.
