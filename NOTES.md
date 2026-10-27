@@ -126,3 +126,20 @@ Existing assertions deliberately changed:
 - `events.test.ts` loadEvents test: uses `toMs`, no `> 20` count.
 
 Notes: hybrid events with country null count as Online worldwide if saFriendly. Not eyeballed in a browser.
+
+## 2026-10-27 - Stage 9: review fixes, scraper pipeline and Devpost
+
+Done (items a-h), in `scripts/scrape/` and `tests/scrape.test.ts`:
+- `isHttpUrl` (uses `URL.canParse`) in pipeline.ts, used by Devpost and JSON-LD; Devpost `parse` and `eventsFromHtml` wrap each item in try/catch.
+- `sameEvent`: same URL, or same SAST start day + mode + country + title key (lowercase, years and hackathon/hack/challenge/competition/the removed; falls back to the plain title if nothing is left). Containment rule removed.
+- `merge`: id lookup first, `sameEvent` only if no id matches.
+- `index.ts`: `inWindow` filters scraped events (start <= 2026-12-31, end not before today SAST); `prune` removes unverified entries whose `source` is `devpost.com`, `luma` or `eventbrite` (`SCRAPER_SOURCES`; seed sources like "eventbrite.com search listing" are untouched) that are out of the window; output sorted by start; other top-level keys kept; file written only if the text changed.
+- Tags: `normaliseTags` map (machine-learning/ai, machine-learning -> ai; beginner -> beginner-friendly; e-commerce/retail -> ecommerce; low/no-code -> no-code) used by `normalise` and applied to existing events.json entries on the next `npm run scrape`.
+- Devpost: pages until `meta.total_count` or an empty page (cap 60); skips `invite_only`; prize kept only with a non-zero digit; place found by scanning every comma part with findCity/findProvince; a known SA city/province whose last part is also a known place (no country) means ZA.
+- W3Node url fixed in `data/seed/events.json` and `data/events.json` (separate `fix(data)` commit).
+
+**This changes stage 6:** Devpost no longer keeps in-person events elsewhere in Africa (e.g. Nairobi), since they cannot appear in any tab; only online and South African in-person events are kept. The AFRICA country table was removed.
+
+Tests: 128 pass (`npm test`), `npm run build` passes. Changed assertions: only in `tests/scrape.test.ts` (Nairobi no longer kept). `src/regression.test.tsx` untouched; K3a/K3b/K3c pass.
+
+Notes: `npm run scrape` was NOT run against the live sites this stage, so events.json has not yet been pruned or tag-normalised (it happens on the next run; stage 10 runs it). Only the W3Node URL changed in data.
