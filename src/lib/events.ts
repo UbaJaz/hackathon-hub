@@ -55,7 +55,8 @@ export function validateEvent(raw: unknown): Event {
   for (const f of ['id', 'title', 'organiser', 'url', 'source']) if (!isStr(e[f])) fail(f);
   if (!KINDS.includes(e.kind as string)) fail('kind');
   if (!MODES.includes(e.mode as string)) fail('mode');
-  if (e.country !== null && !isStr(e.country)) fail('country');
+  if (e.country !== null && !(isStr(e.country) && /^[A-Z]{2}$/.test(e.country))) fail('country');
+  for (const f of ['city', 'province', 'venue', 'prize', 'notes']) if (e[f] != null && !isStr(e[f])) fail(f);
   if (e.timezone !== undefined && !isTimezone(e.timezone)) fail('timezone');
   if (!isDate(e.start)) fail('start');
   if (!isDate(e.end)) fail('end');

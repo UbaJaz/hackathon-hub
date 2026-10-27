@@ -52,11 +52,14 @@ const zaFirst = (events: Event[]) =>
 
 /**
  * Splits into running-today vs starting later (by SAST date), dropping anything that starts after the
- * window end. South African events come first; "now" is ordered by end, closing soonest first.
+ * window end or ended before today. South African events come first; "now" is ordered by end, closing soonest first.
  */
 export function splitSections(events: Event[], today: string): { now: Event[]; upcoming: Event[] } {
-  const startDay = (e: Event) => todayInSA(new Date(toMs(e.start, e.timezone)));
-  const inWindow = events.filter((e) => startDay(e) <= WINDOW_END);
+  // Date-only values are placed by the dates the card shows; datetimes by their SAST day.
+  const day = (v: string, e: Event, isEnd: boolean) =>
+    DATE_ONLY.test(v) ? v : todayInSA(new Date(toMs(v, e.timezone, isEnd)));
+  const startDay = (e: Event) => day(e.start, e, false);
+  const inWindow = events.filter((e) => startDay(e) <= WINDOW_END && day(e.end, e, true) >= today);
   const byEnd = (a: Event, b: Event) => toMs(a.end, a.timezone, true) - toMs(b.end, b.timezone, true);
   return {
     now: zaFirst(inWindow.filter((e) => startDay(e) <= today).sort(byEnd)),

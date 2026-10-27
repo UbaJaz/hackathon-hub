@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { Component, useMemo, useState, type ReactNode } from 'react';
 import EventCard from './components/EventCard';
 import { loadEvents, todayInSA, type Event } from './lib/events';
 import { CITIES, PROVINCES } from './lib/places';
-import { nearMe, onlineSouthAfrica, saFriendly } from './lib/modes';
+import { nearMe, onlineSouthAfrica, onlineWorldwide } from './lib/modes';
 import { NO_FILTERS, allTags, filterEvents, splitSections } from './lib/view';
 import './App.css';
 
@@ -35,33 +35,76 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 const STORAGE_KEY = 'hackathon-hub:mode';
 const RADIUS_MAX = 1500;
-const DEFAULT_PREFS = { tab: 'near' as Tab, province: '', city: '', radiusKm: 100 };
+const DEFAULT_PREFS = { tab: 'sa' as Tab, province: '', city: '', radiusKm: 100 };
 type Prefs = typeof DEFAULT_PREFS;
 
-function loadPrefs(): Prefs {
+/** `tab` is undefined when nothing valid was saved (first visit). */
+function loadPrefs(): Omit<Prefs, 'tab'> & { tab?: Tab } {
   try {
     const p = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
     const radius = Number(p.radiusKm);
+    const province = PROVINCES.includes(p.province) ? p.province : '';
+    const city = CITIES.find((c) => c.name === p.city);
     return {
-      tab: TABS.some((t) => t.id === p.tab) ? p.tab : DEFAULT_PREFS.tab,
-      province: PROVINCES.includes(p.province) ? p.province : '',
-      city: CITIES.some((c) => c.name === p.city) ? p.city : '',
+      tab: TABS.some((t) => t.id === p.tab) ? p.tab : undefined,
+      province,
+      // an empty province means any province; a set one must contain the city
+      city: city && (!province || city.province === province) ? city.name : '',
       radiusKm: radius >= 10 && radius <= RADIUS_MAX ? radius : DEFAULT_PREFS.radiusKm,
     };
   } catch {
-    return DEFAULT_PREFS;
+    return { ...DEFAULT_PREFS, tab: undefined };
   }
 }
 
 function forTab(events: Event[], tab: Tab, p: Prefs): Event[] {
   if (tab === 'near') return nearMe(events, { province: p.province || undefined, city: p.city || undefined, radiusKm: p.radiusKm });
   if (tab === 'sa') return onlineSouthAfrica(events);
-  return events.filter((e) => e.mode === 'online' && saFriendly(e));
+  return onlineWorldwide(events);
 }
 
-export default function App({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today?: string }) {
+const size = (events: Event[], today: string) => {
+  const s = splitSections(events, today);
+  return s.now.length + s.upcoming.length;
+};
+
+/** First visit: Online in SA, else Near me, else Online worldwide, whichever has events. */
+function initialPrefs(events: Event[], today: string): Prefs {
+  const saved = loadPrefs();
+  if (saved.tab) return saved as Prefs;
+  const tab = (['sa', 'near', 'world'] as Tab[]).find((t) => size(forTab(events, t, { ...saved, tab: t }), today) > 0);
+  return { ...saved, tab: tab ?? DEFAULT_PREFS.tab };
+}
+
+class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main>
+        <h1>Hackathon Hub South Africa</h1>
+        <p className="empty" role="alert">
+          Something went wrong loading events. Please reload the page.
+        </p>
+      </main>
+    );
+  }
+}
+
+export default function App(props: { events?: Event[]; today?: string }) {
+  return (
+    <ErrorBoundary>
+      <Hub {...props} />
+    </ErrorBoundary>
+  );
+}
+
+function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today?: string }) {
   const [filters, setFilters] = useState(NO_FILTERS);
-  const [prefs, setPrefs] = useState(loadPrefs);
+  const [prefs, setPrefs] = useState(() => initialPrefs(events, today));
   const tags = useMemo(() => allTags(events), [events]);
   const update = (patch: Partial<Prefs>) => {
     const next = { ...prefs, ...patch };
@@ -73,13 +116,14 @@ export default function App({ events = EVENTS, today = todayInSA() }: { events?:
     }
   };
   const searched = filterEvents(events, filters);
-  const counts = Object.fromEntries(
-    TABS.map((t) => {
-      const s = splitSections(forTab(searched, t.id, prefs), today);
-      return [t.id, s.now.length + s.upcoming.length];
-    }),
-  ) as Record<Tab, number>;
+  const counts = Object.fromEntries(TABS.map((t) => [t.id, size(forTab(searched, t.id, prefs), today)])) as Record<
+    Tab,
+    number
+  >;
   const { now, upcoming } = splitSections(forTab(searched, prefs.tab, prefs), today);
+  const total = now.length + upcoming.length;
+  const filtered = filters.query.trim() !== '' || filters.kind !== '' || filters.tag !== '';
+  const tabEmpty = size(forTab(events, prefs.tab, prefs), today) === 0; // empty even without the filters
   const set = (k: keyof typeof filters) => (ev: { target: { value: string } }) =>
     setFilters({ ...filters, [k]: ev.target.value });
   const cities = CITIES.filter((c) => !prefs.province || c.province === prefs.province);
@@ -160,22 +204,40 @@ export default function App({ events = EVENTS, today = todayInSA() }: { events?:
           </select>
         </label>
       </form>
-      {now.length + upcoming.length === 0 && (
-        <p className="empty" role="status">
-          Nothing in this mode.
-          {others.length > 0 && ' Try '}
-          {others.map((t, i) => (
-            <span key={t.id}>
-              {i > 0 && ' or '}
-              <button type="button" className="link" onClick={() => update({ tab: t.id })}>
-                {t.label} ({counts[t.id]})
-              </button>
-            </span>
-          ))}
-        </p>
+      {prefs.tab === 'world' && (
+        <p className="meta">Events without listed times are included because their hours are unknown.</p>
       )}
-      <Section title="Happening now" events={now} />
-      <Section title="Upcoming" events={upcoming} />
+      <p className={total === 0 ? 'empty' : undefined} role="status">
+        {total === 0 && filtered && !tabEmpty ? (
+          <>
+            No events match your search.{' '}
+            <button type="button" className="link" onClick={() => setFilters(NO_FILTERS)}>
+              Clear filters
+            </button>
+          </>
+        ) : (
+          total === 0 && (
+            <>
+              Nothing in this mode.
+              {others.length > 0 && ' Try '}
+              {others.map((t, i) => (
+                <span key={t.id}>
+                  {i > 0 && ' or '}
+                  <button type="button" className="link" onClick={() => update({ tab: t.id })}>
+                    {t.label} ({counts[t.id]})
+                  </button>
+                </span>
+              ))}
+            </>
+          )
+        )}
+      </p>
+      {total > 0 && (
+        <>
+          <Section title="Happening now" events={now} />
+          <Section title="Upcoming" events={upcoming} />
+        </>
+      )}
     </main>
   );
 }

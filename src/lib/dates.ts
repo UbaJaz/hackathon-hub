@@ -2,8 +2,12 @@ export const SA_TZ = 'Africa/Johannesburg';
 const DAY = 24 * 3600_000;
 
 /** ISO 8601 date or datetime (optional offset). Nothing else is accepted. */
-const ISO = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/i;
-export const isIsoDate = (v: string): boolean => ISO.test(v) && !Number.isNaN(Date.parse(v));
+const ISO = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+// Round-trip the date part: Date.parse accepts 2026-02-30 and rolls it into March.
+export const isIsoDate = (v: string): boolean =>
+  ISO.test(v) &&
+  !Number.isNaN(Date.parse(v)) &&
+  new Date(Date.parse(`${v.slice(0, 10)}T00:00:00Z`)).toISOString().slice(0, 10) === v.slice(0, 10);
 
 /** Today's date (YYYY-MM-DD) in South Africa. */
 export function todayInSA(now: Date = new Date()): string {

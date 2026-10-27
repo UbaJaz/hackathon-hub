@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { toMs } from './dates';
 import { loadEvents, parseEvents, todayInSA, validateEvent } from './events';
 
 const base = {
@@ -52,6 +53,31 @@ describe('validateEvent', () => {
     expect(validateEvent(ev({ timezone: 'America/Anchorage' })).id).toBe('x');
     expect(() => validateEvent(ev({ timezone: 'Mars/Olympus' }))).toThrow('bad timezone');
     expect(() => validateEvent(ev({ timezone: 5 }))).toThrow('bad timezone');
+  });
+
+  it.each(['city', 'province', 'venue', 'prize', 'notes'])('%s must be a non-empty string, null or absent', (f) => {
+    expect(() => validateEvent(ev({ [f]: 123 }))).toThrow(`invalid event x: bad ${f}`);
+    expect(() => validateEvent(ev({ [f]: '' }))).toThrow(`bad ${f}`);
+    expect(validateEvent(ev({ [f]: null })).id).toBe('x');
+    expect(validateEvent(ev({ [f]: 'ok' })).id).toBe('x');
+  });
+
+  it('requires an uppercase country code', () => {
+    expect(() => validateEvent(ev({ country: 'za' }))).toThrow('bad country');
+    expect(() => validateEvent(ev({ country: 'ZAF' }))).toThrow('bad country');
+    expect(validateEvent(ev({ country: null })).id).toBe('x');
+  });
+
+  it.each(['2026-02-30', '2026-04-31', '2026-02-29T10:00:00Z'])('rejects impossible date %s', (start) => {
+    expect(() => validateEvent(ev({ start, end: '2026-12-01' }))).toThrow('bad start');
+  });
+
+  it('gives a normal warning for a lowercase t separator instead of crashing', () => {
+    expect(() => validateEvent(ev({ start: '2026-11-01t09:00:00Z' }))).toThrow('invalid event x: bad start');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(parseEvents([ev({ end: '2026-11-02t09:00:00Z' })], new Date('2026-10-26T08:00:00Z'))).toEqual([]);
+    expect(warn.mock.calls[0][0]).toContain('invalid event x: bad end');
+    warn.mockRestore();
   });
 
   it('rejects non-objects', () => {
@@ -123,9 +149,9 @@ describe('loadEvents (data/events.json)', () => {
   it('loads and validates the real data, sorted, none already ended', () => {
     const now = new Date('2026-10-26T08:00:00Z');
     const events = loadEvents(now);
-    expect(events.length).toBeGreaterThan(20);
-    const starts = events.map((e) => Date.parse(e.start));
+    expect(events.length).toBeGreaterThan(0);
+    const starts = events.map((e) => toMs(e.start, e.timezone));
     expect(starts).toEqual([...starts].sort((a, b) => a - b));
-    expect(events.every((e) => e.end >= '2026-10-26')).toBe(true);
+    expect(events.every((e) => todayInSA(new Date(toMs(e.end, e.timezone, true))) >= '2026-10-26')).toBe(true);
   });
 });

@@ -29,7 +29,7 @@ export interface NearMeOptions {
 /**
  * In-person/hybrid SA events near a city (within radiusKm of the city, using each event's city),
  * or in a province (radius ignored), or all of them if neither is given.
- * Events whose city isn't in places.ts can't be placed, so they drop out of city searches.
+ * Events whose city is missing or not in places.ts are kept only if their province is the city's province.
  */
 export function nearMe(events: Event[], opts: NearMeOptions): Event[] {
   const inSA = events.filter((e) => e.country === 'ZA' && e.mode !== 'online');
@@ -38,7 +38,8 @@ export function nearMe(events: Event[], opts: NearMeOptions): Event[] {
     if (!centre) return [];
     return inSA.filter((e) => {
       const p = findCity(e.city);
-      return !!p && haversineKm(centre.lat, centre.lon, p.lat, p.lon) <= opts.radiusKm;
+      if (p) return haversineKm(centre.lat, centre.lon, p.lat, p.lon) <= opts.radiusKm;
+      return findProvince(e.province) === centre.province; // can't place it, so keep it if same province
     });
   }
   if (opts.province) {
@@ -48,8 +49,14 @@ export function nearMe(events: Event[], opts: NearMeOptions): Event[] {
   return inSA;
 }
 
+/** Online or hybrid events in South Africa (hybrid ones also show in nearMe). */
 export function onlineSouthAfrica(events: Event[]): Event[] {
-  return events.filter((e) => e.mode === 'online' && e.country === 'ZA');
+  return events.filter((e) => e.mode !== 'in-person' && e.country === 'ZA');
+}
+
+/** Online or hybrid events outside South Africa that an SA student can join at a sensible hour. */
+export function onlineWorldwide(events: Event[]): Event[] {
+  return events.filter((e) => e.mode !== 'in-person' && e.country !== 'ZA' && saFriendly(e));
 }
 
 /** Does [s, e] overlap 08:00-22:00 SAST on any day? */

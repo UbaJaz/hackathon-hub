@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Event } from './events';
-import { haversineKm, nearMe, onlineSouthAfrica, saFriendly } from './modes';
+import { haversineKm, nearMe, onlineSouthAfrica, onlineWorldwide, saFriendly } from './modes';
 import { CITIES, PROVINCES, findCity, findProvince } from './places';
 
 const ev = (o: Partial<Event>): Event => ({
@@ -64,7 +64,17 @@ describe('nearMe', () => {
   it('filters by city and radius', () => {
     expect(ids(nearMe(events, { city: 'Johannesburg', radiusKm: 10 }))).toEqual(['jhb']);
     expect(ids(nearMe(events, { city: 'Johannesburg', radiusKm: 100 }))).toEqual(['jhb', 'pta']);
-    expect(ids(nearMe(events, { city: 'Cape Town', radiusKm: 100 }))).toEqual(['city-only', 'cpt']);
+    // wc-only has no city but is in Cape Town's province, so it is kept
+    expect(ids(nearMe(events, { city: 'Cape Town', radiusKm: 100 }))).toEqual(['city-only', 'cpt', 'wc-only']);
+  });
+  it('keeps unplaceable SA events only when their province matches the chosen city', () => {
+    const list = [
+      ev({ id: 'gp-null', mode: 'in-person', country: 'ZA', province: 'Gauteng', city: null }),
+      ev({ id: 'gp-unknown', mode: 'in-person', country: 'ZA', province: 'Gauteng', city: 'Nowhereville' }),
+      ev({ id: 'wc-null', mode: 'in-person', country: 'ZA', province: 'Western Cape' }),
+      ev({ id: 'none', mode: 'in-person', country: 'ZA' }),
+    ];
+    expect(ids(nearMe(list, { city: 'Johannesburg', radiusKm: 10 }))).toEqual(['gp-null', 'gp-unknown']);
   });
   it('filters by province (including via the event city), ignoring radius', () => {
     expect(ids(nearMe(events, { province: 'Western Cape', radiusKm: 1 }))).toEqual(['city-only', 'cpt', 'wc-only']);
@@ -79,14 +89,35 @@ describe('nearMe', () => {
 });
 
 describe('onlineSouthAfrica', () => {
-  it('keeps only online events with country ZA', () => {
+  it('keeps online and hybrid events with country ZA', () => {
     const r = onlineSouthAfrica([
       ev({ id: 'a', mode: 'online', country: 'ZA' }),
       ev({ id: 'b', mode: 'online', country: null }),
       ev({ id: 'c', mode: 'hybrid', country: 'ZA' }),
       ev({ id: 'd', mode: 'in-person', country: 'ZA' }),
     ]);
-    expect(r.map((e) => e.id)).toEqual(['a']);
+    expect(r.map((e) => e.id)).toEqual(['a', 'c']);
+  });
+});
+
+describe('onlineWorldwide', () => {
+  it('excludes ZA events, includes friendly non-ZA online and hybrid ones', () => {
+    const night = { start: '2026-11-10T01:00:00+02:00', end: '2026-11-10T03:00:00+02:00' };
+    const r = onlineWorldwide([
+      ev({ id: 'za', mode: 'online', country: 'ZA' }),
+      ev({ id: 'za-hybrid', mode: 'hybrid', country: 'ZA' }),
+      ev({ id: 'world', mode: 'online', country: null }),
+      ev({ id: 'us-hybrid', mode: 'hybrid', country: 'US' }),
+      ev({ id: 'us-night-hybrid', mode: 'hybrid', country: 'US', ...night }),
+      ev({ id: 'us-in-person', mode: 'in-person', country: 'US' }),
+    ]);
+    expect(r.map((e) => e.id)).toEqual(['world', 'us-hybrid']);
+  });
+  it('a ZA hybrid shows in Near me and Online in SA but not worldwide', () => {
+    const h = ev({ id: 'h', mode: 'hybrid', country: 'ZA' });
+    expect(nearMe([h], { radiusKm: 10 })).toHaveLength(1);
+    expect(onlineSouthAfrica([h])).toHaveLength(1);
+    expect(onlineWorldwide([h])).toHaveLength(0);
   });
 });
 

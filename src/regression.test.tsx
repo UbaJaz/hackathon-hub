@@ -67,6 +67,8 @@ describe('review regressions (stage 1-7)', () => {
     expect((screen.getByLabelText(/radius/i) as HTMLInputElement).value).toBe('100');
   });
   it('K10 empty state only suggests tabs that have events', () => {
+    // stage 8: a first visit now opens the first non-empty tab, so pin the (empty) Near me tab as saved
+    localStorage.setItem('hackathon-hub:mode', JSON.stringify({ tab: 'near' }));
     render(<App today="2026-10-26" events={[ev({ id: 'o', title: 'World Only', country: null })]} />);
     const status = within(screen.getByRole('status'));
     expect(status.getByRole('button', { name: /online worldwide/i })).toBeTruthy();

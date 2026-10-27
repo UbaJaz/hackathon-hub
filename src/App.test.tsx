@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import App from './App';
 import type { Event } from './lib/events';
@@ -80,6 +80,21 @@ describe('view helpers', () => {
     expect(upcoming.map((e) => e.id)).toEqual(['u-za', 'w1', 'u-w']);
     expect(splitSections(list, '2026-11-01').now.map((e) => e.id)).toEqual(['za-soon', 'za-late', 'w1']);
   });
+  it('drops events that ended before today in SAST', () => {
+    const list = [
+      ev({ id: 'ended', start: '2026-10-20', end: '2026-10-25' }),
+      ev({ id: 'ended-dt', start: '2026-10-20T09:00:00+02:00', end: '2026-10-25T23:00:00+02:00' }),
+      ev({ id: 'ends-today', start: '2026-10-20', end: '2026-10-26' }),
+    ];
+    expect(splitSections(list, '2026-10-26').now.map((e) => e.id)).toEqual(['ends-today']);
+  });
+  it('places a date-only event in a zone ahead of SAST by the dates its card shows', () => {
+    const tokyo = ev({ id: 'tk', timezone: 'Asia/Tokyo', start: '2026-10-28', end: '2026-10-29' });
+    const r = splitSections([tokyo], '2026-10-27');
+    expect(r.now).toEqual([]);
+    expect(r.upcoming.map((e) => e.id)).toEqual(['tk']);
+    expect(splitSections([tokyo], '2026-10-29').now.map((e) => e.id)).toEqual(['tk']);
+  });
   it('filters by query, kind and tag', () => {
     expect(filterEvents(events, { ...NO_FILTERS, query: 'cape' }).map((e) => e.id)).toEqual(['b']);
     expect(filterEvents(events, { ...NO_FILTERS, kind: 'competition' }).map((e) => e.id)).toEqual(['b']);
@@ -136,12 +151,14 @@ describe('App', () => {
         today={today}
       />,
     );
-    openTab(/online worldwide/i);
+    openTab(/online in sa/i);
     expect(screen.getByText('South Africa')).toBeTruthy();
+    openTab(/online worldwide/i);
     expect(screen.getByText('Worldwide')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'worldwide' } });
-    expect(screen.queryByText('ZA Online')).toBeNull();
     expect(screen.getByText('Global Jam')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'south africa' } });
+    expect(screen.queryByText('Global Jam')).toBeNull();
   });
 
   describe('modes', () => {
@@ -154,12 +171,15 @@ describe('App', () => {
       ev({ id: 'night', title: 'Night Online', country: 'US', start: '2026-11-01T23:00:00+02:00', end: '2026-11-02T03:00:00+02:00' }),
     ];
     const renderModes = (list = modeEvents) => render(<App events={list} today={today} />);
+    const saveTab = (tab: string, more: object = {}) =>
+      localStorage.setItem('hackathon-hub:mode', JSON.stringify({ tab, ...more }));
 
     it('shows counts per tab and filters by tab', () => {
       renderModes();
       expect(screen.getByRole('button', { name: 'Near me (3)' })).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Online in SA (1)' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Online worldwide (2)' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Online worldwide (1)' })).toBeTruthy();
+      openTab(/near me/i);
       expect(screen.getByText('Cape Hack')).toBeTruthy();
       expect(screen.queryByText('SA Online')).toBeNull();
       openTab(/online worldwide/i);
@@ -168,6 +188,7 @@ describe('App', () => {
     });
 
     it('narrows Near me by province, city and radius, and remembers the choice', () => {
+      saveTab('near');
       const { unmount } = renderModes();
       fireEvent.change(screen.getByLabelText('Province'), { target: { value: 'Western Cape' } });
       expect(screen.queryByText('Joburg Hack')).toBeNull();
@@ -190,11 +211,48 @@ describe('App', () => {
     it('ignores corrupt stored preferences', () => {
       localStorage.setItem('hackathon-hub:mode', '{"tab":"x","province":"Narnia","radiusKm":-5}');
       renderModes();
+      // an unknown saved tab counts as a first visit, which opens Online in SA
+      expect(tabs().getByRole('button', { name: /online in sa/i }).getAttribute('aria-pressed')).toBe('true');
+      openTab(/near me/i);
       expect((screen.getByLabelText('Province') as HTMLSelectElement).value).toBe('');
-      expect(screen.getByRole('button', { name: /near me/i }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('first visit opens Online in SA, then falls back to Near me, then Online worldwide', () => {
+      renderModes();
+      expect(tabs().getByRole('button', { name: /online in sa/i }).getAttribute('aria-pressed')).toBe('true');
+      cleanup();
+      renderModes(modeEvents.filter((e) => e.id !== 'sa'));
+      expect(tabs().getByRole('button', { name: /near me/i }).getAttribute('aria-pressed')).toBe('true');
+      cleanup();
+      renderModes(modeEvents.filter((e) => e.id === 'w'));
+      expect(tabs().getByRole('button', { name: /online worldwide/i }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('a saved tab wins over the first-visit default', () => {
+      saveTab('world');
+      renderModes();
+      expect(tabs().getByRole('button', { name: /online worldwide/i }).getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('drops a saved city outside a non-empty saved province, keeps it when the province is empty', () => {
+      saveTab('near', { province: 'Gauteng', city: 'Cape Town' });
+      renderModes();
+      expect((screen.getByLabelText('City') as HTMLSelectElement).value).toBe('');
+      cleanup();
+      saveTab('near', { province: '', city: 'Cape Town' });
+      renderModes();
+      expect((screen.getByLabelText('City') as HTMLSelectElement).value).toBe('Cape Town');
+    });
+
+    it('notes under Online worldwide that events without times are included', () => {
+      renderModes();
+      expect(screen.queryByText(/without listed times/i)).toBeNull();
+      openTab(/online worldwide/i);
+      expect(screen.getByText(/events without listed times are included because their hours are unknown/i)).toBeTruthy();
     });
 
     it('suggests other modes when a tab is empty', () => {
+      saveTab('near');
       renderModes();
       fireEvent.change(screen.getByLabelText('Province'), { target: { value: 'Limpopo' } });
       expect(screen.getByRole('status').textContent).toContain('Nothing in this mode');
@@ -203,9 +261,26 @@ describe('App', () => {
     });
   });
 
-  it('shows an empty message when nothing matches', () => {
+  it('shows one "no events match" message with a Clear filters button when filters leave nothing', () => {
     renderApp();
+    const status = screen.getByRole('status'); // always mounted, so changes are announced
+    expect(status.textContent).toBe('');
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'zzzz' } });
-    expect(screen.getAllByText('Nothing here.')).toHaveLength(2);
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status.textContent).toContain('No events match your search');
+    expect(screen.queryByText('Nothing here.')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /happening now/i })).toBeNull();
+    fireEvent.click(within(status).getByRole('button', { name: 'Clear filters' }));
+    expect((screen.getByLabelText('Search') as HTMLInputElement).value).toBe('');
+    expect(screen.getByText('Running Hack')).toBeTruthy();
+    expect(status.textContent).toBe('');
+  });
+
+  it('shows a message instead of a blank page when rendering events throws', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const bad = { ...ev({ id: 'bad' }), tags: null } as unknown as Event;
+    render(<App events={[bad]} today={today} />);
+    expect(screen.getByText(/something went wrong loading events/i)).toBeTruthy();
+    spy.mockRestore();
   });
 });
