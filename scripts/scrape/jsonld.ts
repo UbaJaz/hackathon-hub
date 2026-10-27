@@ -6,7 +6,11 @@ import type { Source } from './types';
 
 type Json = Record<string, any>;
 
-const RELEVANT = /hackathon|hackfest|datathon|codeathon|code jam|game jam|competition|challenge|contest|olympiad/i;
+const HACK = /hackathon|hackfest|datathon|codeathon|code jam|game jam/i;
+const COMP = /competition|challenge|contest|olympiad/i;
+const TECH = /\b(ai|ml|code|coding|data|developers?|robotics|software|cyber\w*|engineering|tech)\b/i;
+// Title only: a long description that merely says "competition" must not make a wine tasting relevant.
+const relevant = (title: string) => HACK.test(title) || (COMP.test(title) && TECH.test(title));
 const SA_QUERIES = ['South Africa', 'Johannesburg', 'Cape Town', 'Durban', 'Pretoria'];
 
 const arr = (v: unknown): any[] => (v == null ? [] : Array.isArray(v) ? v : [v]);
@@ -23,6 +27,8 @@ export function jsonLdEvents(html: string): Json[] {
     walk(o['@graph']);
     walk(o.itemListElement);
     walk(o.item);
+    walk(o.mainEntity);
+    walk(o.subEvent);
   };
   const $ = cheerio.load(html);
   $('script[type="application/ld+json"]').each((_, el) => {
@@ -35,40 +41,54 @@ export function jsonLdEvents(html: string): Json[] {
   return found;
 }
 
+const isZaName = (s: string) => ['za', 'rsa', 'south africa', 'republic of south africa'].includes(s.trim().toLowerCase());
+
 const countryCode = (c: unknown): string => {
-  const s = str(typeof c === 'object' && c ? (c as Json).name : c).toLowerCase();
-  return s === 'za' || s === 'south africa' ? 'ZA' : s.toUpperCase();
+  const s = str(typeof c === 'object' && c ? (c as Json).name : c);
+  return isZaName(s) ? 'ZA' : s.toUpperCase();
 };
+
+/** South African place details from a schema.org Place (object or plain string), or null if it is not in SA. */
+function saPlace(p: unknown) {
+  const place: Json = p && typeof p === 'object' ? (p as Json) : {};
+  const a = place.address;
+  const addr: Json = a && typeof a === 'object' ? a : {};
+  const text = typeof a === 'string' ? a : typeof p === 'string' ? p : '';
+  const parts = [str(addr.addressLocality), str(addr.addressRegion), ...text.split(',').map((s) => s.trim())].filter(Boolean);
+  const country = countryCode(addr.addressCountry);
+  if (country && country !== 'ZA') return null;
+  const city = parts.map((s) => findCity(s)).find(Boolean);
+  const province = city?.province ?? parts.map((s) => findProvince(s)).find(Boolean);
+  if (!(country || parts.some(isZaName) || city || province)) return null;
+  return { province: province ?? null, city: city?.name ?? null, venue: str(place.name) };
+}
 
 /** Maps one JSON-LD Event to our Event, or null if it is irrelevant, outside SA/online, or incomplete. */
 export function toEvent(o: Json, source: string): Event | null {
   const title = str(o.name);
   const url = str(o.url);
   const start = str(o.startDate);
-  const description = str(o.description);
-  if (!title || !isHttpUrl(url) || !start || !RELEVANT.test(`${title} ${description}`)) return null;
+  if (!title || !isHttpUrl(url) || !start || !relevant(title)) return null;
 
   const places = arr(o.location);
-  const virtual = places.some((p) => /VirtualLocation/.test(String(p?.['@type']))) ||
-    /OnlineEventAttendanceMode/.test(str(o.eventAttendanceMode));
-  const physical = places.find((p) => p && !/VirtualLocation/.test(String(p['@type'])));
-  const addr: Json = physical?.address && typeof physical.address === 'object' ? physical.address : {};
-  const mixed = /Mixed/.test(str(o.eventAttendanceMode)) || (virtual && !!physical);
+  const isVirtual = (p: any) => /VirtualLocation/.test(String(p?.['@type']));
+  const physical = places.filter((p) => p && !isVirtual(p));
+  const hasVirtual = places.some(isVirtual);
+  // eventAttendanceMode is the publisher's own statement, so it wins over the shape of `location`.
+  const attendance = str(o.eventAttendanceMode);
+  const mode: Event['mode'] = /OnlineEventAttendanceMode/.test(attendance) ? 'online'
+    : /Mixed/.test(attendance) ? 'hybrid'
+    : /Offline/.test(attendance) ? 'in-person'
+    : hasVirtual ? (physical.length ? 'hybrid' : 'online') : 'in-person';
 
   let place: Pick<Event, 'mode' | 'country' | 'province' | 'city' | 'venue'>;
-  if (virtual && !mixed) {
-    place = { mode: 'online', country: null };
+  if (mode === 'online') {
+    place = { mode, country: null };
   } else {
-    const country = countryCode(addr.addressCountry);
-    if (country !== 'ZA') return null;
-    const city = findCity(str(addr.addressLocality));
-    place = {
-      mode: mixed ? 'hybrid' : 'in-person',
-      country,
-      province: city?.province ?? findProvince(str(addr.addressRegion)) ?? null,
-      city: city?.name ?? null,
-      ...(str(physical?.name) ? { venue: str(physical.name) } : {}),
-    };
+    const found = physical.map(saPlace).find(Boolean);
+    if (!found) return null;
+    const { venue, ...where } = found;
+    place = { mode, country: 'ZA', ...where, ...(venue ? { venue } : {}) };
   }
 
   const organiser = str(arr(o.organizer)[0]?.name) || source;
@@ -79,7 +99,7 @@ export function toEvent(o: Json, source: string): Event | null {
     id: `${source}-${slug}`,
     title,
     organiser,
-    kind: /hackathon|hackfest|datathon|codeathon|code jam|game jam/i.test(title) ? 'hackathon' : 'competition',
+    kind: HACK.test(title) ? 'hackathon' : 'competition',
     ...place,
     start,
     end,
@@ -177,8 +197,12 @@ export const eventbrite = jsonLdSource({
   }),
 });
 
+/** Single-segment Luma event paths; site pages and the city pages themselves are excluded. */
+export const LUMA_LINK = /^\/(?!(?:discover|explore|signin|search|home|calendars|pricing|help|capetown|joburg)$)[a-z0-9][a-z0-9-]{3,}$/i;
+
+// Luma's search is client-rendered (404 for crawlers); the city pages serve a JSON-LD ItemList of popular events.
 export const luma = jsonLdSource({
   name: 'luma',
-  searchUrls: SA_QUERIES.map((q) => `https://lu.ma/search?q=${encodeURIComponent(`hackathon ${q}`)}`),
-  linkPattern: /^\/(?!discover$|explore$|signin$|search$|home$|calendars$|pricing$|help$)[a-z0-9][a-z0-9-]{3,}$/i,
+  searchUrls: ['https://luma.com/capetown', 'https://luma.com/joburg'],
+  linkPattern: LUMA_LINK,
 });

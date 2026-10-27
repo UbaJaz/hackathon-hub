@@ -1,7 +1,7 @@
 // @ts-ignore no @types/node in this project
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { eventLinks, eventsFromHtml, jsonLdEvents } from '../scripts/scrape/jsonld';
+import { LUMA_LINK, eventLinks, eventsFromHtml, jsonLdEvents, toEvent } from '../scripts/scrape/jsonld';
 import { normalise } from '../scripts/scrape/pipeline';
 
 const fixture = (name: string): string => readFileSync(`tests/fixtures/${name}`, 'utf8');
@@ -17,6 +17,9 @@ describe('eventbrite search page (ItemList JSON-LD)', () => {
       'eventbrite-joburg-fintech-hackathon-2026-tickets-1234567890',
       'eventbrite-cape-town-climate-data-challenge-tickets-2222222222',
     ]);
+  });
+  it('drops Durban Wine Tasting even though its description says competition', () => {
+    expect(events.some((e) => e.title.includes('Wine'))).toBe(false);
   });
   it('maps venue to province and city via places.ts', () => {
     expect(events[0]).toMatchObject({
@@ -34,22 +37,51 @@ describe('eventbrite search page (ItemList JSON-LD)', () => {
   });
 });
 
-describe('luma pages', () => {
-  it('maps a @graph event; offset-less times become SAST and the region gives the province', () => {
-    const [e] = eventsFromHtml(fixture('luma-event.html'), 'luma');
-    expect(e).toMatchObject({
-      id: 'luma-pta-build-night', city: 'Pretoria', province: 'Gauteng', timezone: 'Africa/Johannesburg',
-      organiser: 'Thandi M', tags: ['ai', 'beginner friendly'],
+describe('luma city pages (ItemList of popular events)', () => {
+  it('capetown: keeps relevant SA items, trusts Online attendance mode over a Place', () => {
+    const events = eventsFromHtml(fixture('luma-city.html'), 'luma');
+    expect(events.map((e) => e.id)).toEqual(['luma-nevtwoyc', 'luma-robo-finals']);
+    expect(events[0]).toMatchObject({
+      mode: 'in-person', city: 'Cape Town', province: 'Western Cape', venue: 'The Workshop17',
+      start: '2026-11-12T18:00:00+02:00', organiser: 'CT AI Club',
     });
-    expect(() => normalise(e)).not.toThrow();
+    expect(events[1]).toMatchObject({ mode: 'online', country: null, kind: 'competition' });
+    events.forEach((e) => expect(() => normalise(e)).not.toThrow());
   });
-  it('maps an online event to worldwide', () => {
-    const [e] = eventsFromHtml(fixture('luma-online.html'), 'luma');
-    expect(e).toMatchObject({ mode: 'online', country: null });
-    expect(e.timezone).toBeUndefined();
+  it('joburg: string address, string location with RSA, Online event with a Sandton Place', () => {
+    const events = eventsFromHtml(fixture('luma-event.html'), 'luma');
+    expect(events.map((e) => e.id)).toEqual(['luma-joburg-data', 'luma-rosebank-jam', 'luma-agents-hack']);
+    expect(events[0]).toMatchObject({ mode: 'in-person', country: 'ZA', city: 'Johannesburg', province: 'Gauteng', tags: ['ai', 'beginner friendly'] });
+    expect(events[1]).toMatchObject({ city: 'Johannesburg', province: 'Gauteng', kind: 'hackathon' });
+    expect(events[2]).toMatchObject({ mode: 'online', country: null });
+    events.forEach((e) => expect(() => normalise(e)).not.toThrow());
   });
-  it('collects single-segment event links only', () => {
-    const links = eventLinks(fixture('luma-online.html'), 'https://lu.ma/search?q=x', /^\/(?!discover$)[a-z0-9][a-z0-9-]{3,}$/i);
-    expect(links).toEqual(['https://lu.ma/pta-build-night', 'https://lu.ma/agents-hack']);
+  it('finds events inside mainEntity and subEvent; suburb maps to its city', () => {
+    const events = eventsFromHtml(fixture('luma-online.html'), 'luma');
+    expect(events.map((e) => e.id)).toEqual(['luma-pta-student', 'luma-pta-demo']);
+    expect(events.every((e) => e.city === 'Pretoria' && e.province === 'Gauteng')).toBe(true);
+  });
+  it('offset-less SA times become SAST wall time', () => {
+    const e = toEvent({
+      '@type': 'Event', name: 'Pretoria Hackathon', url: 'https://luma.com/x1234', startDate: '2026-11-07T17:00:00',
+      location: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: 'Pretoria', addressCountry: 'ZA' } },
+    }, 'luma')!;
+    expect(e.timezone).toBe('Africa/Johannesburg');
+  });
+  it('title relevance: competition needs a tech word; description is ignored', () => {
+    const base = { '@type': 'Event', url: 'https://luma.com/x1234', startDate: '2026-11-07T17:00:00+02:00', location: 'Durban, South Africa' };
+    expect(toEvent({ ...base, name: 'Wine Competition', description: 'code data ai hackathon' }, 'luma')).toBeNull();
+    expect(toEvent({ ...base, name: 'Robotics Competition' }, 'luma')).not.toBeNull();
+  });
+  it('rejects non-SA addresses (GB, DE) and unknown strings', () => {
+    const base = { '@type': 'Event', name: 'X Hackathon', url: 'https://luma.com/x1234', startDate: '2026-11-07T17:00:00+02:00' };
+    expect(toEvent({ ...base, location: 'London, UK' }, 'luma')).toBeNull();
+    expect(toEvent({ ...base, location: { '@type': 'Place', address: { addressLocality: 'Cape Town', addressCountry: 'GB' } } }, 'luma')).toBeNull();
+  });
+  it('link pattern accepts event slugs and rejects site pages', () => {
+    const links = eventLinks(fixture('luma-online.html'), 'https://luma.com/joburg', LUMA_LINK);
+    expect(links).toEqual(['https://luma.com/pta-build-night', 'https://luma.com/agents-hack']);
+    for (const p of ['/discover', '/pricing', '/capetown', '/joburg', '/a/b']) expect(LUMA_LINK.test(p), p).toBe(false);
+    expect(LUMA_LINK.test('/nevtwoyc')).toBe(true);
   });
 });
