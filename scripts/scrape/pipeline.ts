@@ -35,7 +35,7 @@ export function sameEvent(a: Event, b: Event): boolean {
 
 const TAG_MAP: Record<string, string> = {
   'machine-learning/ai': 'ai', 'machine-learning': 'ai', beginner: 'beginner-friendly',
-  'e-commerce/retail': 'ecommerce', 'low/no-code': 'no-code',
+  'e-commerce/retail': 'ecommerce', 'low/no-code': 'no-code', 'ar/vr': 'ar-vr',
 };
 
 /** Lowercases, trims, maps known variants to one tag and dedupes. */
