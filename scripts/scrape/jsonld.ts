@@ -130,7 +130,7 @@ export function eventLinks(html: string, base: string, linkPattern: RegExp): str
   $('a[href]').each((_, a) => {
     try {
       const u = new URL($(a).attr('href')!, base);
-      if (linkPattern.test(u.pathname)) urls.add(`${u.origin}${u.pathname}`);
+      if (u.origin === new URL(base).origin && linkPattern.test(u.pathname)) urls.add(`${u.origin}${u.pathname}`);
     } catch {
       // ignore malformed hrefs
     }

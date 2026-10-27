@@ -84,4 +84,8 @@ describe('luma city pages (ItemList of popular events)', () => {
     for (const p of ['/discover', '/pricing', '/capetown', '/joburg', '/a/b']) expect(LUMA_LINK.test(p), p).toBe(false);
     expect(LUMA_LINK.test('/nevtwoyc')).toBe(true);
   });
+  it('ignores links to other sites (live page linked x.com/<handle>)', () => {
+    const html = '<a href="https://x.com/afosterfinley">x</a><a href="/real-event">e</a>';
+    expect(eventLinks(html, 'https://luma.com/capetown', LUMA_LINK)).toEqual(['https://luma.com/real-event']);
+  });
 });
