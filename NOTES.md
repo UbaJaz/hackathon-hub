@@ -109,3 +109,20 @@ Notes for next session:
 - Fixtures are hand-written in the JSON-LD shape, not saved real pages.
 - HTML entities in names/descriptions are not decoded.
 - In-person events outside ZA are dropped (unlike Devpost, which keeps Africa).
+
+## 2026-10-27 - Stage 8: review fixes, site
+
+Done (items a-j):
+- `validateEvent`: `city/province/venue/prize/notes` must be non-empty string, null or absent; `country` must match `^[A-Z]{2}$` or be null; `isIsoDate` is case-sensitive (lowercase `t`/`z` now give the normal "bad start/end" warning) and round-trips the date part (`2026-02-30` fails).
+- `modes.ts`: `onlineSouthAfrica` = online or hybrid with country ZA; new `onlineWorldwide` = online or hybrid, country not ZA, `saFriendly`. `nearMe` with a city also keeps SA events with no/unknown city whose province equals the city's province.
+- `App.tsx`: `loadPrefs` drops a saved city outside a non-empty saved province; first visit (no valid saved tab) opens Online in SA, else Near me, else Online worldwide (decided once at mount, on unfiltered events); `role="status"` `<p>` is always mounted and shows either "No events match your search" + Clear filters (filters leave nothing but the tab has events) or "Nothing in this mode" + suggestions; sections are hidden when the tab is empty. The whole app is wrapped in an `ErrorBoundary` (not just the list, because the crash would happen in App's own render) showing "Something went wrong loading events". Online worldwide shows a one-line note about events without times.
+- `view.ts` `splitSections`: drops events whose end day is before today; date-only start/end are placed by the date string itself (what the card shows), datetimes by SAST day.
+- Tests: 117 pass (`npm test`), `npm run build` passes. New tests for every item in `events.test.ts`, `modes.test.ts`, `App.test.tsx`.
+
+Existing assertions deliberately changed:
+- `regression.test.tsx` K10: only added a saved `tab: 'near'` to the setup (a first visit now lands on the first non-empty tab, so the empty-state check needs the empty Near me tab pinned). Assertions unchanged. K3a/K3b/K3c untouched.
+- `modes.test.ts`: `onlineSouthAfrica` now includes the hybrid ZA event; `nearMe` Cape Town radius result now also includes `wc-only` (same province, no city).
+- `App.test.tsx`: tests that relied on Near me being the default now click/save the tab; Online worldwide count 2 -> 1 (ZA events no longer double-counted); "corrupt prefs" now expects Online in SA; the "Nothing here." x2 test became the no-match/Clear filters test.
+- `events.test.ts` loadEvents test: uses `toMs`, no `> 20` count.
+
+Notes: hybrid events with country null count as Online worldwide if saFriendly. Not eyeballed in a browser.
