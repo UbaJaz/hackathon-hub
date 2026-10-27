@@ -143,3 +143,36 @@ Done (items a-h), in `scripts/scrape/` and `tests/scrape.test.ts`:
 Tests: 128 pass (`npm test`), `npm run build` passes. Changed assertions: only in `tests/scrape.test.ts` (Nairobi no longer kept). `src/regression.test.tsx` untouched; K3a/K3b/K3c pass.
 
 Notes: `npm run scrape` was NOT run against the live sites this stage, so events.json has not yet been pruned or tag-normalised (it happens on the next run; stage 10 runs it). Only the W3Node URL changed in data.
+
+## 2026-10-27 - Stage 10: review fixes, Luma and JSON-LD
+
+Done (items a-d):
+- Luma now fetches `https://luma.com/capetown` and `https://luma.com/joburg` (ItemList parsed directly; a 404/empty page is skipped, the source only fails if no page loads). `LUMA_LINK` is exported; `/discover`, `/pricing`, `/capetown`, `/joburg` are rejected. Luma fixtures replaced with ItemList-shaped HTML (offsets in times): `luma-city.html`, `luma-event.html`, `luma-online.html`.
+- `toEvent`: `eventAttendanceMode` decides mode first (Online + a Place = online, country null; Mixed = hybrid; Offline = in-person); string `location`/`address` scanned by comma parts with findCity/findProvince; `addressCountry` ZA/RSA/South Africa/Country object; a known SA city/province with no country means ZA; `mainEntity` and `subEvent` are walked. Relevance is tested on the title only: hackathon words, or competition/challenge/contest/olympiad plus a tech word (ai, ml, code, data, developer, robotics, software, cyber, engineering, tech). 'Durban Wine Tasting' (description says competition) is dropped.
+- `eventLinks` now follows only same-origin links (the first live run tried `https://x.com/<handle>` because Luma pages link out).
+- places.ts: suburb aliases (Braamfontein, Rosebank, Sandton, Midrand, Randburg, Fourways -> Johannesburg; Hatfield, Centurion -> Pretoria; Rondebosch, Claremont, Woodstock, Observatory, Bellville -> Cape Town; Umhlanga, Westville -> Durban). Side effect: `findCity('Sandton'|'Midrand'|'Centurion')` now returns Johannesburg/Pretoria, so picking those in the Near me city select measures from the parent city (they stay in CITIES for the dropdown). Not changed further.
+- Tests: 134 pass (`npm test`), `npm run build` passes. No assertion in `regression.test.tsx` changed; K3a/K3b/K3c untouched.
+
+Live `npm run scrape` (27 Oct), first run (before the same-origin fix):
+```
+devpost: 174 fetched, 76 kept
+  luma: https://x.com/afosterfinley: HTTP 404
+luma: 12 fetched, 0 kept
+eventbrite: 5 fetched, 0 kept
+window: 9 scraped events ended or start after 2026-12-31
+prune: 6 stale scraped entries removed
+merge: 14 added, 3 updated, 22 duplicates skipped, 79 total
+wrote data/events.json
+```
+Second run after the fix (data already up to date):
+```
+devpost: 174 fetched, 76 kept
+luma: 8 fetched, 0 kept
+eventbrite: 5 fetched, 0 kept
+window: 9 scraped events ended or start after 2026-12-31
+prune: 0 stale scraped entries removed
+merge: 0 added, 0 updated, 22 duplicates skipped, 79 total
+```
+**Luma found 0 relevant events** (8 pages fetched, none were hackathons in SA/online; expected, as these are "popular events"). Eventbrite also kept 0 live (5 pages fetched). events.json committed separately as `chore(data)`.
+
+Not done / risks: Luma live ItemList shape was not re-inspected beyond the plan's description; the title-only relevance filter may drop a hackathon whose title lacks the keyword.
