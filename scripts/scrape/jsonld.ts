@@ -1,6 +1,7 @@
 import * as cheerio from 'cheerio';
 import { findCity, findProvince } from '../../src/lib/places';
 import type { Event } from '../../src/lib/events';
+import { isHttpUrl } from './pipeline';
 import type { Source } from './types';
 
 type Json = Record<string, any>;
@@ -45,7 +46,7 @@ export function toEvent(o: Json, source: string): Event | null {
   const url = str(o.url);
   const start = str(o.startDate);
   const description = str(o.description);
-  if (!title || !/^https?:\/\//.test(url) || !start || !RELEVANT.test(`${title} ${description}`)) return null;
+  if (!title || !isHttpUrl(url) || !start || !RELEVANT.test(`${title} ${description}`)) return null;
 
   const places = arr(o.location);
   const virtual = places.some((p) => /VirtualLocation/.test(String(p?.['@type']))) ||
@@ -93,7 +94,13 @@ export function toEvent(o: Json, source: string): Event | null {
 }
 
 export function eventsFromHtml(html: string, source: string): Event[] {
-  return jsonLdEvents(html).flatMap((o) => toEvent(o, source) ?? []);
+  return jsonLdEvents(html).flatMap((o) => {
+    try {
+      return toEvent(o, source) ?? [];
+    } catch {
+      return []; // one malformed item must not fail the whole page
+    }
+  });
 }
 
 /** Event-page links on a search page that match `linkPattern` (absolute URLs, no duplicates). */

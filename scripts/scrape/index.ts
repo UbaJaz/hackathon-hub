@@ -2,7 +2,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import type { Event } from '../../src/lib/events';
 import { devpost } from './devpost';
 import { eventbrite, luma } from './jsonld';
-import { dedupe, merge, normalise } from './pipeline';
+import { toMs, todayInSA } from '../../src/lib/dates';
+import { WINDOW_END } from '../../src/lib/view';
+import { dedupe, inWindow, merge, normalise, normaliseTags, prune } from './pipeline';
 import type { Source } from './types';
 
 const SOURCES: Source[] = [devpost, luma, eventbrite];
@@ -30,12 +32,22 @@ for (const s of SOURCES) {
   }
 }
 
-const { events, added, updated, skipped } = merge(file.events, dedupe(scraped));
+const today = todayInSA();
+const current = scraped.filter((e) => inWindow(e, today));
+console.log(`window: ${scraped.length - current.length} scraped events ended or start after ${WINDOW_END}`);
+const existing = prune(file.events, today).map((e) => ({ ...e, tags: normaliseTags(e.tags) }));
+console.log(`prune: ${file.events.length - existing.length} stale scraped entries removed`);
+
+const { events, added, updated, skipped } = merge(existing, dedupe(current));
+events.sort((a, b) => toMs(a.start, a.timezone) - toMs(b.start, b.timezone));
 console.log(`merge: ${added} added, ${updated} updated, ${skipped} duplicates skipped, ${events.length} total`);
 
-if (added || updated) {
-  // Keep the one-event-per-line layout so diffs stay readable.
-  const body = events.map((e) => `    ${JSON.stringify(e)}`).join(',\n');
-  writeFileSync(FILE, `{\n  "_note": ${JSON.stringify((file as any)._note)},\n  "events": [\n${body}\n  ]\n}\n`);
+// Keep the one-event-per-line layout so diffs stay readable, and any other top-level keys.
+const { _note, events: _old, ...rest } = file as Record<string, unknown>;
+const lines = [`  "_note": ${JSON.stringify(_note)}`, ...Object.entries(rest).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`)];
+const body = events.map((e) => `    ${JSON.stringify(e)}`).join(',\n');
+const out = `{\n${lines.join(',\n')},\n  "events": [\n${body}\n  ]\n}\n`;
+if (out !== readFileSync(FILE, 'utf8')) {
+  writeFileSync(FILE, out);
   console.log(`wrote ${FILE}`);
 }
