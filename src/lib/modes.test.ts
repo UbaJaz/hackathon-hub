@@ -31,6 +31,15 @@ describe('places', () => {
     expect(findCity('cape town')?.province).toBe('Western Cape');
     expect(findCity('Port Elizabeth')?.name).toBe('Gqeberha');
     expect(findCity(null)).toBeUndefined();
+    const suburbs: Record<string, string[]> = {
+      Johannesburg: ['Braamfontein', 'Rosebank', 'Sandton', 'Midrand', 'Randburg', 'Fourways'],
+      Pretoria: ['Hatfield', 'Centurion'],
+      'Cape Town': ['Rondebosch', 'Claremont', 'Woodstock', 'Observatory', 'Bellville'],
+      Durban: ['Umhlanga', 'Westville'],
+    };
+    for (const [city, list] of Object.entries(suburbs)) {
+      for (const s of list) expect(findCity(s.toUpperCase())?.name, s).toBe(city);
+    }
     expect(findProvince(' gauteng ')).toBe('Gauteng');
     expect(findProvince('Narnia')).toBeUndefined();
   });

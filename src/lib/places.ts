@@ -83,6 +83,22 @@ const ALIASES: Record<string, string> = {
   jozi: 'johannesburg',
   joburg: 'johannesburg',
   tshwane: 'pretoria',
+  // Suburbs and satellite towns that event pages use as the "city".
+  braamfontein: 'johannesburg',
+  rosebank: 'johannesburg',
+  sandton: 'johannesburg',
+  midrand: 'johannesburg',
+  randburg: 'johannesburg',
+  fourways: 'johannesburg',
+  hatfield: 'pretoria',
+  centurion: 'pretoria',
+  rondebosch: 'cape town',
+  claremont: 'cape town',
+  woodstock: 'cape town',
+  observatory: 'cape town',
+  bellville: 'cape town',
+  umhlanga: 'durban',
+  westville: 'durban',
 };
 
 export function findCity(name?: string | null): Place | undefined {
