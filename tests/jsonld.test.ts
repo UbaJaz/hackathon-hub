@@ -68,9 +68,10 @@ describe('luma city pages (ItemList of popular events)', () => {
     }, 'luma')!;
     expect(e.timezone).toBe('Africa/Johannesburg');
   });
-  it('title relevance: competition needs a tech word; description is ignored', () => {
+  it('relevance: competition needs a tech word in the title; only "hackathon" counts from the description', () => {
     const base = { '@type': 'Event', url: 'https://luma.com/x1234', startDate: '2026-11-07T17:00:00+02:00', location: 'Durban, South Africa' };
-    expect(toEvent({ ...base, name: 'Wine Competition', description: 'code data ai hackathon' }, 'luma')).toBeNull();
+    expect(toEvent({ ...base, name: 'Wine Competition', description: 'a coding and data competition' }, 'luma')).toBeNull();
+    expect(toEvent({ ...base, name: 'W3Node Nov 2026', description: 'Web3 developer conference and hackathon' }, 'luma')).not.toBeNull();
     expect(toEvent({ ...base, name: 'Robotics Competition' }, 'luma')).not.toBeNull();
   });
   it('rejects non-SA addresses (GB, DE) and unknown strings', () => {

@@ -9,8 +9,10 @@ type Json = Record<string, any>;
 const HACK = /hackathon|hackfest|datathon|codeathon|code jam|game jam/i;
 const COMP = /competition|challenge|contest|olympiad/i;
 const TECH = /\b(ai|ml|code|coding|data|developers?|robotics|software|cyber\w*|engineering|tech)\b/i;
-// Title only: a long description that merely says "competition" must not make a wine tasting relevant.
-const relevant = (title: string) => HACK.test(title) || (COMP.test(title) && TECH.test(title));
+// A description that merely says "competition" must not make a wine tasting relevant,
+// but one that says "hackathon" counts (e.g. "W3Node Nov 2026" is a conference + hackathon).
+const relevant = (title: string, description: string) =>
+  HACK.test(title) || HACK.test(description) || (COMP.test(title) && TECH.test(title));
 const SA_QUERIES = ['South Africa', 'Johannesburg', 'Cape Town', 'Durban', 'Pretoria'];
 
 const arr = (v: unknown): any[] => (v == null ? [] : Array.isArray(v) ? v : [v]);
@@ -68,7 +70,7 @@ export function toEvent(o: Json, source: string): Event | null {
   const title = str(o.name);
   const url = str(o.url);
   const start = str(o.startDate);
-  if (!title || !isHttpUrl(url) || !start || !relevant(title)) return null;
+  if (!title || !isHttpUrl(url) || !start || !relevant(title, str(o.description))) return null;
 
   const places = arr(o.location);
   const isVirtual = (p: any) => /VirtualLocation/.test(String(p?.['@type']));
