@@ -176,3 +176,18 @@ merge: 0 added, 0 updated, 22 duplicates skipped, 79 total
 **Luma found 0 relevant events** (8 pages fetched, none were hackathons in SA/online; expected, as these are "popular events"). Eventbrite also kept 0 live (5 pages fetched). events.json committed separately as `chore(data)`.
 
 Not done / risks: Luma live ItemList shape was not re-inspected beyond the plan's description; the title-only relevance filter may drop a hackathon whose title lacks the keyword.
+
+## 2026-10-28 - Stage 11: more sources
+
+Built (`scripts/scrape/more.ts`, wired into `index.ts`; `npm run scrape` now runs devpost, luma, eventbrite, mlh, zindi, dev.events, sites):
+- `mlh`: parses `https://mlh.io/seasons/2027/events` (`.event-wrapper` cards) with cheerio; keeps digital-only (online) and South African in-person events.
+- `zindi` (`https://zindi.africa/competitions`; the plan said zindi.world, which I did not use) and `dev.events` (`https://dev.events/AF`) reuse `jsonLdSource`. New `always` option skips the hackathon-keyword test for Zindi, since every Zindi listing is a competition.
+- `sites`: generic JSON-LD source whose page URLs come from `data/sources.json` (`{sites:[{name,url}]}`, read at fetch time; a missing file fails only this source). The normal title relevance test applies.
+- A failing page or source is logged and skipped (per page in `jsonLdSource`, per source in `index.ts`).
+- `SCRAPER_SOURCES` (pipeline.ts) now includes mlh, zindi, dev.events, sites, so stale unverified entries from them are pruned.
+- Tests: `tests/sources.test.ts` + fixtures `mlh-season.html`, `zindi.html`. 139 pass (`npm test`); `npm run build` passes.
+
+Not verified / TODO:
+- NOT run against the live sites this stage (the plan doesn't ask for it). The MLH markup, and whether Zindi and dev.events pages carry JSON-LD, are from memory; fixtures are hand-written. Some sources may keep 0 until checked by hand: run `npm run scrape` and read the summary.
+- The URLs in `data/sources.json` are best guesses and several are probably wrong; fix them by hand. The generic source only finds schema.org Event JSON-LD, not plain HTML listings.
+- `sites` events get ids `sites-<slug>`; organiser comes from the JSON-LD, else `sites`.
