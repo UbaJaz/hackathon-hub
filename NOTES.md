@@ -191,3 +191,18 @@ Not verified / TODO:
 - NOT run against the live sites this stage (the plan doesn't ask for it). The MLH markup, and whether Zindi and dev.events pages carry JSON-LD, are from memory; fixtures are hand-written. Some sources may keep 0 until checked by hand: run `npm run scrape` and read the summary.
 - The URLs in `data/sources.json` are best guesses and several are probably wrong; fix them by hand. The generic source only finds schema.org Event JSON-LD, not plain HTML listings.
 - `sites` events get ids `sites-<slug>`; organiser comes from the JSON-LD, else `sites`.
+
+## 2026-10-28 - Stage 12: LinkedIn review queue
+
+Built (`scripts/linkedin/`):
+- `extract.ts`: pure `extractCandidate(text)` -> `{name, dates[] (ISO), city, province, southAfrica}` or `null` if the text has no hackathon/competition word. Handles "14-15 November 2026", "November 7th, 2026", missing year (assumed 2026), rejects impossible dates; places via `findCity`/`findProvince` (aliases/suburbs work).
+- `index.ts` (`npm run scrape:linkedin`, by hand only): `playwright-core` with `channel: 'chrome'`, persistent profile `.linkedin-profile/` (already git-ignored), 4 content searches, up to 8 scrolls each with random 3-8 s pauses, max 50 posts per run. Appends candidates (text, author, link, postedAt, query, found) to `data/review/linkedin.json` (`{candidates: []}`), de-duplicated by link/text; never touches events.json.
+- `playwright-core` added as a dependency; `tests/linkedin.test.ts`: 5 tests. 144 pass (`npm test`), `npm run build` passes.
+
+First use: run `npm run scrape:linkedin`, sign in to LinkedIn in the Chrome window that opens, then re-run if it stopped for login.
+
+Not verified / TODO:
+- The browser part was NOT run (not tested by design, and no login here). The CSS selectors for posts, author and date are guesses at LinkedIn's markup and will likely need fixing; post date is LinkedIn's relative text ("2w"), not an ISO date. Only post text that mentions an event word is queued.
+- Name extraction needs capitalised words before the keyword; "the hackathon" gives `name: null`.
+- Scraping LinkedIn breaks its ToS and can get the account restricted; keep runs rare.
+- `data/review/linkedin.json` is not git-ignored (a review queue the owner may want to commit); stage 13's `npm run review` should read it.
