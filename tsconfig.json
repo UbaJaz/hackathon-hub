@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "tests", "scripts/scrape/devpost.ts", "scripts/scrape/pipeline.ts", "scripts/scrape/jsonld.ts", "vite.config.ts"]
+  "include": ["src", "tests", "scripts/scrape/devpost.ts", "scripts/scrape/pipeline.ts", "scripts/scrape/jsonld.ts", "scripts/linkedin/extract.ts","vite.config.ts"]
 }

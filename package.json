@@ -8,10 +8,12 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "scrape": "tsx scripts/scrape/index.ts"
+    "scrape": "tsx scripts/scrape/index.ts",
+    "scrape:linkedin": "tsx scripts/linkedin/index.ts"
   },
   "dependencies": {
     "cheerio": "^1.2.0",
+    "playwright-core": "^1.64.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
