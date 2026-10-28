@@ -206,3 +206,18 @@ Not verified / TODO:
 - Name extraction needs capitalised words before the keyword; "the hackathon" gives `name: null`.
 - Scraping LinkedIn breaks its ToS and can get the account restricted; keep runs rare.
 - `data/review/linkedin.json` is not git-ignored (a review queue the owner may want to commit); stage 13's `npm run review` should read it.
+
+## 2026-10-28 - Stage 13: review and submit flow
+
+Built:
+- `npm run review` (`scripts/review/index.ts`, logic in `convert.ts`): walks pending items in `data/review/linkedin.json` (`candidates`) and `data/review/submissions.json` (`submissions`, create it by hand). Per item: accept / reject / skip / quit. Accept prompts for title, organiser, kind, mode, country, province, city, start, end, url (defaults pre-filled from the item), validates with `validateEvent`, appends a `verified: true` event (id `review-<slug>-<start>`) to `data/events.json`, and sets `status: 'accepted'` on the queue item. Reject sets `status: 'rejected'`. Items are kept (not deleted) so the LinkedIn scraper's link de-dupe never re-queues them. Duplicate id/URL is not added twice.
+- Site: `src/Root.tsx` (hash routes `#/`, `#/submit`, `#/about`, nav bar; `main.tsx` now renders Root, App itself is unchanged), `src/pages.tsx` (About, Submit), `src/lib/submit.ts` (`checkForm`, `submitLinks`). The Submit form builds a `mailto:` link and a GitHub new-issue link whose body contains a JSON block of the event fields; paste that block into `submissions.json` as one item to review it.
+- Tests: `tests/review.test.ts`, `src/submit.test.tsx`. 156 pass (`npm test`); `npm run build` passes.
+
+Owner must do:
+- Set `VITE_SUBMIT_EMAIL` and `VITE_SUBMIT_REPO` (`owner/repo`) at build time (e.g. in Vercel env vars). Unset, the Submit page says submissions are not configured and shows no links. I did not hardcode your email.
+
+Not verified / shortcuts:
+- The `review` CLI's prompt loop was not run interactively (only the pure conversion functions are tested). Not eyeballed in a browser.
+- Review writes events appended at the end; the next `npm run scrape` re-sorts them. The scraper's prune only touches scraper sources, so `review`/`submission`/`linkedin` events survive.
+- Accepted LinkedIn items get no tags; add by hand if wanted. No `.gitignore` change (submissions may contain organiser data; the contact email is not put in the JSON block).
