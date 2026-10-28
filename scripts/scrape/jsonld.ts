@@ -66,11 +66,12 @@ function saPlace(p: unknown) {
 }
 
 /** Maps one JSON-LD Event to our Event, or null if it is irrelevant, outside SA/online, or incomplete. */
-export function toEvent(o: Json, source: string): Event | null {
+export function toEvent(o: Json, source: string, always = false): Event | null {
   const title = str(o.name);
   const url = str(o.url);
   const start = str(o.startDate);
-  if (!title || !isHttpUrl(url) || !start || !relevant(title, str(o.description))) return null;
+  // `always`: the whole site is competitions (e.g. Zindi), so titles need no keyword.
+  if (!title || !isHttpUrl(url) || !start || !(always || relevant(title, str(o.description)))) return null;
 
   const places = arr(o.location);
   const isVirtual = (p: any) => /VirtualLocation/.test(String(p?.['@type']));
@@ -115,10 +116,10 @@ export function toEvent(o: Json, source: string): Event | null {
   };
 }
 
-export function eventsFromHtml(html: string, source: string): Event[] {
+export function eventsFromHtml(html: string, source: string, always = false): Event[] {
   return jsonLdEvents(html).flatMap((o) => {
     try {
-      return toEvent(o, source) ?? [];
+      return toEvent(o, source, always) ?? [];
     } catch {
       return []; // one malformed item must not fail the whole page
     }
@@ -142,7 +143,7 @@ export function eventLinks(html: string, base: string, linkPattern: RegExp): str
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function get(url: string): Promise<string> {
+export async function get(url: string): Promise<string> {
   const res = await fetch(url, { headers: { accept: 'text/html', 'user-agent': 'hackathon-hub-scraper (student project)' } });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return res.text();
@@ -154,13 +155,18 @@ interface SiteOptions {
   /** If set, event pages linked from search pages are fetched too (for sites whose search pages carry no JSON-LD). */
   linkPattern?: RegExp;
   maxPages?: number;
+  /** Skip the hackathon/competition relevance test (every event on these pages is relevant). */
+  always?: boolean;
+  /** Reads the page URLs when fetching, instead of fixing them up front (data-driven sources). */
+  urls?: () => string[];
 }
 
 /** A source whose raw items are HTML pages (search pages plus linked event pages). */
-export function jsonLdSource({ name, searchUrls, linkPattern, maxPages = 25 }: SiteOptions): Source {
+export function jsonLdSource({ name, searchUrls, linkPattern, maxPages = 25, always, urls }: SiteOptions): Source {
   return {
     name,
     async fetch() {
+      searchUrls = urls ? urls() : searchUrls;
       const pages: string[] = [];
       const seen = new Set<string>();
       for (const url of searchUrls) {
@@ -187,7 +193,7 @@ export function jsonLdSource({ name, searchUrls, linkPattern, maxPages = 25 }: S
       if (!pages.length) throw new Error(`${name}: no pages could be fetched`);
       return pages;
     },
-    parse: (raw) => (raw as string[]).flatMap((html) => eventsFromHtml(html, name)),
+    parse: (raw) => (raw as string[]).flatMap((html) => eventsFromHtml(html, name, always)),
   };
 }
 

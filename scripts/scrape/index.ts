@@ -2,12 +2,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import type { Event } from '../../src/lib/events';
 import { devpost } from './devpost';
 import { eventbrite, luma } from './jsonld';
+import { devEvents, mlh, sites, zindi } from './more';
 import { toMs, todayInSA } from '../../src/lib/dates';
 import { WINDOW_END } from '../../src/lib/view';
 import { dedupe, inWindow, merge, normalise, normaliseTags, prune } from './pipeline';
 import type { Source } from './types';
 
-const SOURCES: Source[] = [devpost, luma, eventbrite];
+const SOURCES: Source[] = [devpost, luma, eventbrite, mlh, zindi, devEvents, sites];
 const FILE = 'data/events.json';
 
 const file = JSON.parse(readFileSync(FILE, 'utf8')) as { events: Event[] };
