@@ -80,7 +80,7 @@ export const devpost: Source = {
   async fetch() {
     const items: unknown[] = [];
     for (let page = 1; page <= MAX_PAGES; page++) {
-      const res = await fetch(`${API}&page=${page}`, { headers: { accept: 'application/json' } });
+      const res = await fetch(`${API}&page=${page}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
       if (!res.ok) throw new Error(`devpost: HTTP ${res.status}`);
       const body = (await res.json()) as { hackathons?: unknown[]; meta?: { total_count?: number } };
       if (!body.hackathons?.length) break;

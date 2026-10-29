@@ -7,48 +7,52 @@ import { get, jsonLdSource } from './jsonld';
 import { isHttpUrl } from './pipeline';
 import type { Source } from './types';
 
-const MLH_URL = 'https://mlh.io/seasons/2027/events';
+const MLH_URL = 'https://www.mlh.com/seasons/2027/events';
 
-/** MLH season page: one `.event-wrapper` per event; keeps digital-only and South African events. */
+/**
+ * South African only when the last part is 'South Africa' / 'ZA', or the parts are exactly a known
+ * city plus that city's full province name. Never from a 2-letter code or a lone town name ('Durham, NC').
+ */
+export function mlhPlace(location: string): { city: string | null; province: string | null } | null {
+  const parts = location.split(',').map((s) => s.trim()).filter(Boolean);
+  const last = parts[parts.length - 1]?.toLowerCase();
+  if (last === 'south africa' || last === 'za') {
+    const city = parts.map((p) => findCity(p)).find(Boolean);
+    return { city: city?.name ?? null, province: city?.province ?? parts.map((p) => findProvince(p)).find(Boolean) ?? null };
+  }
+  const city = parts.length === 2 ? findCity(parts[0]) : undefined;
+  if (city && parts[1].toLowerCase() === city.province.toLowerCase()) return { city: city.name, province: city.province };
+  return null;
+}
+
+/** MLH season page: the events are JSON in `<script data-page="app">` (`props.upcomingEvents`). */
 export function mlhEvents(html: string): Event[] {
-  const $ = cheerio.load(html);
   const out: Event[] = [];
-  $('.event-wrapper').each((_, el) => {
+  let items: any[] = [];
+  try {
+    items = JSON.parse(cheerio.load(html)('script[data-page="app"]').first().text())?.props?.upcomingEvents ?? [];
+  } catch {
+    return out;
+  }
+  for (const e of Array.isArray(items) ? items : []) {
     try {
-      const w = $(el);
-      const title = w.find('.event-name').first().text().trim();
-      const url = w.find('a.event-link').first().attr('href')?.trim() ?? '';
-      const start = w.find('[itemprop="startDate"]').first().attr('content')?.trim() ?? '';
-      const end = w.find('[itemprop="endDate"]').first().attr('content')?.trim() || start;
-      if (!title || !start || !isHttpUrl(url)) return;
-      const notes = w.find('.event-hybrid-notes').text().toLowerCase();
-      const parts = w.find('.event-location').text().split(',').map((s) => s.trim()).filter(Boolean);
-      const online = /digital/.test(notes);
-      const city = parts.map((p) => findCity(p)).find(Boolean);
-      const province = city?.province ?? parts.map((p) => findProvince(p)).find(Boolean);
-      const inSA = !!(city || province) || parts.some((p) => /south africa/i.test(p));
-      if (!online && !inSA) return;
-      const slug = new URL(url).hostname.replace(/^www\./, '').replace(/\W+/g, '-');
-      out.push({
-        id: `mlh-${slug}-${start}`,
-        title,
-        organiser: 'Major League Hacking',
-        kind: 'hackathon',
-        mode: online ? 'online' : 'in-person',
-        country: online ? null : 'ZA',
-        ...(online ? {} : { province: province ?? null, city: city?.name ?? null }),
-        start,
-        end,
-        url,
-        tags: [],
-        source: 'mlh',
-        verified: false,
-        dates_estimated: false,
-      });
+      const title = String(e?.name ?? '').trim();
+      const start = String(e?.startsAt ?? '').trim();
+      const end = String(e?.endsAt ?? '').trim() || start;
+      const slug = String(e?.slug ?? '').trim();
+      const url = isHttpUrl(String(e?.websiteUrl ?? '')) ? String(e.websiteUrl) : `https://www.mlh.com${e?.url ?? ''}`;
+      if (!title || !start || !slug || !isHttpUrl(url)) continue;
+      const base = { id: `mlh-${slug}`, title, organiser: 'Major League Hacking', kind: 'hackathon' as const, start, end, url, tags: [], source: 'mlh', verified: false, dates_estimated: false };
+      if (e.formatType === 'digital') {
+        out.push({ ...base, mode: 'online', country: null });
+      } else if (e.formatType === 'physical' || e.formatType === 'hybrid_physical') {
+        const where = mlhPlace(String(e.location ?? ''));
+        if (where) out.push({ ...base, mode: e.formatType === 'physical' ? 'in-person' : 'hybrid', country: 'ZA', ...where });
+      }
     } catch {
-      // one malformed card must not drop the rest
+      // one malformed item must not drop the rest
     }
-  });
+  }
   return out;
 }
 
@@ -58,9 +62,62 @@ export const mlh: Source = {
   parse: (raw) => (raw as string[]).flatMap(mlhEvents),
 };
 
-// Zindi hosts only data-science competitions, so every JSON-LD event on it counts.
-// shortcut: Zindi/dev.events pages are assumed to carry JSON-LD (unchecked live); upgrade if a run keeps 0.
-export const zindi = jsonLdSource({ name: 'zindi', searchUrls: ['https://zindi.africa/competitions'], always: true });
+const ZINDI_API = 'https://api.zindi.world/v1/competitions';
+const ZINDI_PAGE = 50;
+
+/** Zindi's page is a JS app with no JSON-LD; its public API lists every competition, all of which count. */
+export function zindiEvents(pages: unknown[]): Event[] {
+  const out: Event[] = [];
+  for (const z of pages.flatMap((p) => ((p as any)?.data ?? []) as any[])) {
+    try {
+      const title = String(z?.title ?? '').trim();
+      const start = String(z?.start_time ?? '').trim();
+      const end = String(z?.end_time ?? '').trim() || start;
+      if (!title || !start || !z.id || !z.open || z.is_access_restricted || z.secret_code_required) continue;
+      const reward = String(z.reward ?? '').trim();
+      const org = String(z.organization ?? '');
+      const za = /south africa/i.test(`${title} ${org}`) || /\bZAR\b/i.test(reward);
+      out.push({
+        id: `zindi-${z.id}`,
+        title,
+        organiser: org || 'Zindi',
+        kind: z.kind === 'hackathon' ? 'hackathon' : 'competition',
+        mode: 'online',
+        country: za ? 'ZA' : null,
+        start,
+        end,
+        url: `https://zindi.africa/competitions/${z.id}`,
+        tags: [],
+        ...(/[1-9]/.test(reward) && !/points/i.test(reward) ? { prize: reward } : {}),
+        source: 'zindi',
+        verified: false,
+        dates_estimated: false,
+      });
+    } catch {
+      // one malformed item must not drop the rest
+    }
+  }
+  return out;
+}
+
+export const zindi: Source = {
+  name: 'zindi',
+  async fetch() {
+    const pages: unknown[] = [];
+    for (let page = 1; page <= 10; page++) {
+      const res = await fetch(`${ZINDI_API}?page=${page}&per_page=${ZINDI_PAGE}`, {
+        headers: { accept: 'application/json', 'user-agent': 'hackathon-hub-scraper (student project)' },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) throw new Error(`zindi: HTTP ${res.status}`);
+      const body = (await res.json()) as { data?: unknown[] };
+      pages.push(body);
+      if ((body.data?.length ?? 0) < ZINDI_PAGE) break;
+    }
+    return pages;
+  },
+  parse: zindiEvents,
+};
 
 export const devEvents = jsonLdSource({ name: 'dev.events', searchUrls: ['https://dev.events/AF'] });
 

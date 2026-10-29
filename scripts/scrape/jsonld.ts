@@ -95,7 +95,9 @@ export function toEvent(o: Json, source: string, always = false): Event | null {
   }
 
   const organiser = str(arr(o.organizer)[0]?.name) || source;
-  const slug = new URL(url).pathname.split('/').filter(Boolean).pop() ?? title.toLowerCase().replace(/\W+/g, '-');
+  // hostname + path, so the same last segment on two sites (wits.ac.za/events/hackathon/, up.ac.za/...) stays distinct
+  const u = new URL(url);
+  const slug = `${u.hostname.replace(/^www\./, '')}${u.pathname}`.toLowerCase().replace(/\W+/g, '-').replace(/^-+|-+$/g, '') || title.toLowerCase().replace(/\W+/g, '-');
   const end = str(o.endDate) || start;
   const offsetless = (s: string) => /T\d\d:\d\d(:\d\d)?$/.test(s);
   return {
@@ -144,7 +146,9 @@ export function eventLinks(html: string, base: string, linkPattern: RegExp): str
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function get(url: string): Promise<string> {
-  const res = await fetch(url, { headers: { accept: 'text/html', 'user-agent': 'hackathon-hub-scraper (student project)' } });
+  const res = await fetch(url, { headers: { accept: 'text/html', 'user-agent': 'hackathon-hub-scraper (student project)' },
+    signal: AbortSignal.timeout(20000),
+  });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return res.text();
 }

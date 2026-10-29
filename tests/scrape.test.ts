@@ -136,7 +136,7 @@ describe('jsonld bad items', () => {
   it('a bad URL does not drop the rest', () => {
     const ld = (url: string) => ({ '@type': 'Event', name: 'X Hackathon', url, startDate: '2026-11-10', eventAttendanceMode: 'OnlineEventAttendanceMode' });
     const html = `<script type="application/ld+json">${JSON.stringify([ld('https:// example.com/e'), ld('https://ok.example/e1')])}</script>`;
-    expect(eventsFromHtml(html, 'luma').map((e) => e.id)).toEqual(['luma-e1']);
+    expect(eventsFromHtml(html, 'luma').map((e) => e.id)).toEqual(['luma-ok-example-e1']);
   });
 });
 

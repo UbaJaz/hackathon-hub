@@ -26,19 +26,26 @@ afterEach(() => {
   window.location.hash = '';
 });
 
-// A competition with no hackathon word in its title, as Zindi lists them.
+// A competition with no hackathon word in its title, as Zindi lists them (JSON-LD form for the generic sources).
 const competitionPage = `<script type="application/ld+json">${JSON.stringify({
   '@type': 'Event', name: 'Predict Maize Yield', url: 'https://zindi.africa/competitions/predict-maize-yield',
   startDate: '2026-11-01T00:00:00+00:00', endDate: '2026-12-15T23:59:00+00:00',
   eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode', location: { '@type': 'VirtualLocation', url: 'https://zindi.africa' },
 })}</script>`;
+// The same competition as the Zindi API returns it.
+const zindiApiPage = {
+  data: [{ id: 123, title: 'Predict Maize Yield', kind: 'competition', open: true, start_time: '2026-11-01T00:00:00Z', end_time: '2026-12-15T23:59:00Z', reward: '$10 000 USD', is_access_restricted: false, secret_code_required: false, organization: 'Zindi' }],
+};
 
-const mlhCard = (name: string, city: string, state: string, notes: string) => `
-<div class="event-wrapper"><a class="event-link" href="https://${name.toLowerCase().replace(/\W+/g, '')}.example.com/"><div class="event">
-<h3 class="event-name">${name}</h3>
-<p class="event-date"><span itemprop="startDate" content="2026-11-14">Nov 14th</span> - <span itemprop="endDate" content="2026-11-15">15th</span></p>
-<div class="event-location"><span itemprop="city">${city}</span>, <span itemprop="state">${state}</span></div>
-<div class="event-hybrid-notes"><span>${notes}</span></div></div></a></div>`;
+// MLH now ships its events as JSON in <script data-page="app">.
+const mlhPage = (...events: [name: string, location: string][]) => `<script data-page="app" type="application/json">${JSON.stringify({
+  props: {
+    upcomingEvents: events.map(([name, location], i) => ({
+      id: i, slug: name.toLowerCase().replace(/\W+/g, '-'), name, startsAt: '2026-11-14T00:00:00Z', endsAt: '2026-11-15T00:00:00Z',
+      url: `/events/${i}/prizes`, websiteUrl: null, location, formatType: 'physical', venueAddress: null,
+    })),
+  },
+})}</script>`;
 
 const scraped = (o: Partial<Event>): Event => ({
   id: 'x', title: 'Old Hack', organiser: 'o', kind: 'hackathon', mode: 'online', country: null,
@@ -58,7 +65,7 @@ describe('regression2: linkedin extractCandidate', () => {
 
 describe('regression2: scrape sources', () => {
   it('the zindi source keeps competitions without a hackathon keyword', () => {
-    expect(zindi.parse([competitionPage]).map((e) => e.title)).toEqual(['Predict Maize Yield']);
+    expect(zindi.parse([zindiApiPage]).map((e) => e.title)).toEqual(['Predict Maize Yield']);
   });
 
   it('other JSON-LD sources (dev.events, generic) still apply the relevance test', () => {
@@ -67,7 +74,7 @@ describe('regression2: scrape sources', () => {
   });
 
   it('mlh keeps an in-person SA event identified only by city/province', () => {
-    const html = mlhCard('Joburg Hack', 'Johannesburg', 'Gauteng', 'In-Person Only') + mlhCard('Lagos Hack', 'Lagos', 'Nigeria', 'In-Person Only');
+    const html = mlhPage(['Joburg Hack', 'Johannesburg, Gauteng'], ['Lagos Hack', 'Lagos, Nigeria']);
     expect(mlhEvents(html).map((e) => [e.title, e.city, e.country])).toEqual([['Joburg Hack', 'Johannesburg', 'ZA']]);
   });
 

@@ -14,8 +14,8 @@ describe('eventbrite search page (ItemList JSON-LD)', () => {
   const events = eventsFromHtml(html, 'eventbrite');
   it('keeps relevant SA events, drops other countries and non-hackathons', () => {
     expect(events.map((e) => e.id)).toEqual([
-      'eventbrite-joburg-fintech-hackathon-2026-tickets-1234567890',
-      'eventbrite-cape-town-climate-data-challenge-tickets-2222222222',
+      'eventbrite-eventbrite-com-e-joburg-fintech-hackathon-2026-tickets-1234567890',
+      'eventbrite-eventbrite-com-e-cape-town-climate-data-challenge-tickets-2222222222',
     ]);
   });
   it('drops Durban Wine Tasting even though its description says competition', () => {
@@ -40,7 +40,7 @@ describe('eventbrite search page (ItemList JSON-LD)', () => {
 describe('luma city pages (ItemList of popular events)', () => {
   it('capetown: keeps relevant SA items, trusts Online attendance mode over a Place', () => {
     const events = eventsFromHtml(fixture('luma-city.html'), 'luma');
-    expect(events.map((e) => e.id)).toEqual(['luma-nevtwoyc', 'luma-robo-finals']);
+    expect(events.map((e) => e.id)).toEqual(['luma-luma-com-nevtwoyc', 'luma-luma-com-robo-finals']);
     expect(events[0]).toMatchObject({
       mode: 'in-person', city: 'Cape Town', province: 'Western Cape', venue: 'The Workshop17',
       start: '2026-11-12T18:00:00+02:00', organiser: 'CT AI Club',
@@ -50,7 +50,7 @@ describe('luma city pages (ItemList of popular events)', () => {
   });
   it('joburg: string address, string location with RSA, Online event with a Sandton Place', () => {
     const events = eventsFromHtml(fixture('luma-event.html'), 'luma');
-    expect(events.map((e) => e.id)).toEqual(['luma-joburg-data', 'luma-rosebank-jam', 'luma-agents-hack']);
+    expect(events.map((e) => e.id)).toEqual(['luma-luma-com-joburg-data', 'luma-luma-com-rosebank-jam', 'luma-luma-com-agents-hack']);
     expect(events[0]).toMatchObject({ mode: 'in-person', country: 'ZA', city: 'Johannesburg', province: 'Gauteng', tags: ['ai', 'beginner friendly'] });
     expect(events[1]).toMatchObject({ city: 'Johannesburg', province: 'Gauteng', kind: 'hackathon' });
     expect(events[2]).toMatchObject({ mode: 'online', country: null });
@@ -58,7 +58,7 @@ describe('luma city pages (ItemList of popular events)', () => {
   });
   it('finds events inside mainEntity and subEvent; suburb maps to its city', () => {
     const events = eventsFromHtml(fixture('luma-online.html'), 'luma');
-    expect(events.map((e) => e.id)).toEqual(['luma-pta-student', 'luma-pta-demo']);
+    expect(events.map((e) => e.id)).toEqual(['luma-luma-com-pta-student', 'luma-luma-com-pta-demo']);
     expect(events.every((e) => e.city === 'Pretoria' && e.province === 'Gauteng')).toBe(true);
   });
   it('offset-less SA times become SAST wall time', () => {

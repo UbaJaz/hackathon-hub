@@ -31,6 +31,8 @@ npm run scrape
 
 Runs devpost, luma, eventbrite, mlh, zindi, dev.events and the `sites` source, then prints a per-source summary. One failing source does not stop the others. Results are merged into `data/events.json` as `verified: false`; a verified entry is never overwritten, events outside the window (ended, or starting after 31 Dec 2026) are dropped, and stale unverified scraper entries are pruned. Needs network. Commit the data change on its own (`chore(data): ...`).
 
+Source notes (checked 29 Oct 2026): MLH is read from the JSON embedded in `mlh.com/seasons/2027/events`; Zindi from its public API (`api.zindi.world`); dev.events from its JSON-LD. `data/sources.json` lists extra pages for the generic JSON-LD source: only Geekulcha, EDHE and ITWeb are kept, and they carried no Event JSON-LD on that date (so they yield 0 for now). The FNB App of the Year, UKZN, Wits, UCT, UP and Stellenbosch pages were removed because they did not connect, returned 404 or 403.
+
 Some sources may return 0 events until their URLs or markup are checked; read the summary.
 
 ## LinkedIn (by hand only)

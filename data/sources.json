@@ -1,14 +1,8 @@
 {
-  "_note": "Event pages read by the generic JSON-LD source (npm run scrape). Add { name, url } entries; pages without schema.org Event JSON-LD just yield nothing. URLs are best guesses and not all verified.",
+  "_note": "Event pages read by the generic JSON-LD source (npm run scrape). Add { name, url } entries; pages without schema.org Event JSON-LD just yield nothing. Checked live on 29 Oct 2026: geekulcha, edhe and itweb load but carry no Event JSON-LD yet, so they yield 0 today and are kept in case that changes. Removed as dead: appofthe.year and innovation.ukzn.ac.za (do not connect), the wits.ac.za, uct.ac.za and up.ac.za URLs (404) and sun.ac.za (403).",
   "sites": [
-    { "name": "FNB App of the Year", "url": "https://www.appofthe.year/" },
     { "name": "Geekulcha", "url": "https://www.geekulcha.com/events" },
     { "name": "EDHE", "url": "https://www.edhe.co.za/events/" },
-    { "name": "Wits Innovation Centre", "url": "https://www.wits.ac.za/innovation/events/" },
-    { "name": "UCT Innovation", "url": "https://www.news.uct.ac.za/events/" },
-    { "name": "University of Pretoria Innovation", "url": "https://www.up.ac.za/events" },
-    { "name": "Stellenbosch Innovation", "url": "https://www.sun.ac.za/english/Pages/events.aspx" },
-    { "name": "UKZN Innovation", "url": "https://innovation.ukzn.ac.za/events/" },
     { "name": "ITWeb Events", "url": "https://www.itweb.co.za/events" }
   ]
 }
