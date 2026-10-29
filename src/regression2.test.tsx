@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+// Killer tests for mutants that survived the stage 11-15 suite. Lives at src/regression2.test.tsx.
+// @ts-ignore no @types/node in this project
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+// @ts-ignore no @types/node in this project
+import { spawnSync } from 'node:child_process';
+// @ts-ignore no @types/node in this project
+import { tmpdir } from 'node:os';
+// @ts-ignore no @types/node in this project
+import { join, resolve } from 'node:path';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { extractCandidate } from '../scripts/linkedin/extract';
+import { jsonLdSource } from '../scripts/scrape/jsonld';
+import { devEvents, mlhEvents, zindi } from '../scripts/scrape/more';
+import { prune } from '../scripts/scrape/pipeline';
+import type { Event } from './lib/events';
+import { EMPTY_FORM, checkForm } from './lib/submit';
+import Root from './Root';
+
+const proc = (globalThis as any).process;
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  window.location.hash = '';
+});
+
+// A competition with no hackathon word in its title, as Zindi lists them.
+const competitionPage = `<script type="application/ld+json">${JSON.stringify({
+  '@type': 'Event', name: 'Predict Maize Yield', url: 'https://zindi.africa/competitions/predict-maize-yield',
+  startDate: '2026-11-01T00:00:00+00:00', endDate: '2026-12-15T23:59:00+00:00',
+  eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode', location: { '@type': 'VirtualLocation', url: 'https://zindi.africa' },
+})}</script>`;
+
+const mlhCard = (name: string, city: string, state: string, notes: string) => `
+<div class="event-wrapper"><a class="event-link" href="https://${name.toLowerCase().replace(/\W+/g, '')}.example.com/"><div class="event">
+<h3 class="event-name">${name}</h3>
+<p class="event-date"><span itemprop="startDate" content="2026-11-14">Nov 14th</span> - <span itemprop="endDate" content="2026-11-15">15th</span></p>
+<div class="event-location"><span itemprop="city">${city}</span>, <span itemprop="state">${state}</span></div>
+<div class="event-hybrid-notes"><span>${notes}</span></div></div></a></div>`;
+
+const scraped = (o: Partial<Event>): Event => ({
+  id: 'x', title: 'Old Hack', organiser: 'o', kind: 'hackathon', mode: 'online', country: null,
+  start: '2026-10-01', end: '2026-10-05', url: 'https://old.example.com/', tags: [], source: 'mlh', verified: false, dates_estimated: false, ...o,
+});
+
+describe('regression2: linkedin extractCandidate', () => {
+  it('assumes 2026 for a missing year even when the clock says 2027', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-03-01T12:00:00Z'));
+    vi.resetModules(); // re-evaluate module-level constants under the fake clock
+    const fresh = await import('../scripts/linkedin/extract');
+    expect(fresh.extractCandidate('Durban Hackathon on 3 Dec')?.dates).toEqual(['2026-12-03']);
+    expect(extractCandidate('Durban Hackathon on 3 Dec')?.dates).toEqual(['2026-12-03']);
+  });
+});
+
+describe('regression2: scrape sources', () => {
+  it('the zindi source keeps competitions without a hackathon keyword', () => {
+    expect(zindi.parse([competitionPage]).map((e) => e.title)).toEqual(['Predict Maize Yield']);
+  });
+
+  it('other JSON-LD sources (dev.events, generic) still apply the relevance test', () => {
+    expect(devEvents.parse([competitionPage])).toEqual([]);
+    expect(jsonLdSource({ name: 'sites', searchUrls: [] }).parse([competitionPage])).toEqual([]);
+  });
+
+  it('mlh keeps an in-person SA event identified only by city/province', () => {
+    const html = mlhCard('Joburg Hack', 'Johannesburg', 'Gauteng', 'In-Person Only') + mlhCard('Lagos Hack', 'Lagos', 'Nigeria', 'In-Person Only');
+    expect(mlhEvents(html).map((e) => [e.title, e.city, e.country])).toEqual([['Joburg Hack', 'Johannesburg', 'ZA']]);
+  });
+
+  it('prune removes stale unverified entries from the new scrapers', () => {
+    const today = '2026-11-01';
+    const kept = prune(['mlh', 'zindi', 'dev.events', 'sites'].map((source) => scraped({ id: source, source })), today);
+    expect(kept).toEqual([]);
+  });
+});
+
+describe('regression2: submit form', () => {
+  it('rejects a javascript: link that merely contains http:// later on', () => {
+    const good = { ...EMPTY_FORM, title: 'T', organiser: 'O', start: '2026-11-14', end: '2026-11-15' };
+    expect(checkForm({ ...good, url: 'https://ok.example.com/' }).url).toBeUndefined();
+    expect(checkForm({ ...good, url: 'javascript:alert(1)//https://x.example.com' }).url).toBeTruthy();
+  });
+});
+
+describe('regression2: hash routing', () => {
+  it('switches page when the hash changes after the first render', () => {
+    window.location.hash = '#/about';
+    render(<Root />);
+    expect(screen.getByRole('heading', { name: 'About Hackathon Hub' })).toBeTruthy();
+    act(() => {
+      window.location.hash = '#/submit';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(screen.getByRole('heading', { name: 'Submit a hackathon' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'About Hackathon Hub' })).toBeNull();
+  });
+
+  it('sets the Submit page title and the skip link moves focus to main', () => {
+    window.location.hash = '#/submit';
+    render(<Root />);
+    expect(document.title).toBe('Submit a hackathon | Hackathon Hub South Africa');
+    act(() => {
+      screen.getByRole('link', { name: 'Skip to content' }).click();
+    });
+    expect(document.activeElement).toBe(document.querySelector('main'));
+  });
+
+  it('an unknown hash shows the events page, not About or Submit', () => {
+    window.location.hash = '#/nope';
+    render(<Root />);
+    expect(screen.getByRole('link', { name: 'Events' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('heading', { name: 'About Hackathon Hub' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Submit a hackathon' })).toBeNull();
+    expect(document.title).toBe('Hackathon Hub South Africa');
+  });
+});
+
+describe('regression2: npm run review', () => {
+  it('reject marks the queued item rejected and leaves events.json alone', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hh-review-'));
+    try {
+      mkdirSync(join(dir, 'data', 'review'), { recursive: true });
+      const events = '{\n  "_note": "t",\n  "events": [\n  ]\n}\n';
+      writeFileSync(join(dir, 'data', 'events.json'), events);
+      writeFileSync(join(dir, 'data', 'review', 'linkedin.json'), JSON.stringify({
+        candidates: [{ name: 'Durban Hackathon', dates: ['2026-12-03'], city: 'Durban', province: 'KwaZulu-Natal', southAfrica: true, text: 'Durban Hackathon on 3 Dec', link: 'https://www.linkedin.com/feed/update/urn:li:activity:9/' }],
+      }));
+      const r = spawnSync(proc.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), resolve('scripts/review/index.ts')], {
+        cwd: dir, input: 'r\n', encoding: 'utf8', timeout: 60000,
+      });
+      expect(r.status, r.stderr).toBe(0);
+      const queue = JSON.parse(readFileSync(join(dir, 'data', 'review', 'linkedin.json'), 'utf8'));
+      expect(queue.candidates[0].status).toBe('rejected');
+      expect(readFileSync(join(dir, 'data', 'events.json'), 'utf8')).toBe(events);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60000);
+});
