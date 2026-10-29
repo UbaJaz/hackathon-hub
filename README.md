@@ -1,0 +1,97 @@
+# Hackathon Hub (South Africa)
+
+A static website listing hackathons and AI/CS/engineering competitions from now until 31 Dec 2026 for South African students, South African events first. Three modes: **Near me** (province, city, radius), **Online in SA**, and **Online worldwide** (only events whose live hours fit 08:00-22:00 SAST). There is no backend or database: events live in `data/events.json` and are bundled into the site at build time.
+
+Unverified events and events with estimated dates carry a visible badge. All times are shown in SAST (Africa/Johannesburg).
+
+## Setup
+
+Needs Node 18+ (Node 20+ recommended).
+
+```
+npm install
+npm run dev        # dev server (Vite), usually http://localhost:5173
+npm test           # vitest, fully offline
+npm run build      # type-check + production build into dist/
+npm run preview    # serve dist/ locally
+```
+
+## Where the data lives
+
+- `data/seed/events.json` - the hand-collected starting list (not edited by tools).
+- `data/events.json` - what the site shows. Scrapers and the review CLI write here. The top-level `updated` date feeds the "Data last updated" footer.
+- `data/sources.json` - extra company/university event page URLs for the generic JSON-LD source. Several URLs are best guesses; fix them by hand.
+- `data/review/linkedin.json`, `data/review/submissions.json` - review queues (see below).
+
+## Scraping public sources
+
+```
+npm run scrape
+```
+
+Runs devpost, luma, eventbrite, mlh, zindi, dev.events and the `sites` source, then prints a per-source summary. One failing source does not stop the others. Results are merged into `data/events.json` as `verified: false`; a verified entry is never overwritten, events outside the window (ended, or starting after 31 Dec 2026) are dropped, and stale unverified scraper entries are pruned. Needs network. Commit the data change on its own (`chore(data): ...`).
+
+Some sources may return 0 events until their URLs or markup are checked; read the summary.
+
+## LinkedIn (by hand only)
+
+```
+npm run scrape:linkedin
+```
+
+Opens real Chrome with a dedicated profile in `.linkedin-profile/` (git-ignored). Sign in once in the window that opens, then re-run. It runs a few content searches, scrolls slowly with random 3-8 s pauses and takes at most 50 posts per run. Candidates go to `data/review/linkedin.json`, never straight to the site.
+
+**Warning:** automated scraping breaks LinkedIn's Terms of Service and can get your account restricted or banned. Use a throwaway or low-stakes account if you can, run it rarely, never in a loop or on a schedule. You use this at your own risk. The post selectors are guesses at LinkedIn's markup and will probably need fixing.
+
+## Reviewing queued items
+
+```
+npm run review
+```
+
+Walks pending items in `data/review/linkedin.json` and `data/review/submissions.json`. For each: accept (you confirm the fields; it is added to `data/events.json` as `verified: true`), reject, skip or quit. Items are kept with a status so they are never re-queued.
+
+The Submit page builds a `mailto:` link and a GitHub issue link containing a JSON block; paste that block into `data/review/submissions.json` (`{"submissions": [ ... ]}`) as one item to review it.
+
+## Adding events by hand
+
+Add an object to `data/events.json` (keep `verified: true` only if you checked it yourself):
+
+```json
+{
+  "id": "my-hackathon-2026",
+  "title": "My Hackathon",
+  "organiser": "Someone",
+  "kind": "hackathon",
+  "mode": "in-person",
+  "country": "ZA",
+  "province": "Gauteng",
+  "city": "Johannesburg",
+  "start": "2026-11-14",
+  "end": "2026-11-15",
+  "url": "https://example.com",
+  "tags": ["ai"],
+  "source": "manual",
+  "verified": true,
+  "dates_estimated": false
+}
+```
+
+`kind` is `hackathon` or `competition`; `mode` is `in-person`, `online` or `hybrid`; `country` is a two-letter code or `null` for worldwide. Dates are ISO strings; a date-only `end` means the end of that day. Invalid events are skipped with a console warning, so check `npm test` and the browser console.
+
+## Deploying to Vercel (free)
+
+1. Push the repo to GitHub (you do this yourself).
+2. On vercel.com choose "Add New Project", import the repo. Vercel detects Vite: build command `npm run build`, output directory `dist`.
+3. Under Environment Variables set `VITE_SUBMIT_EMAIL` (where submissions are emailed) and `VITE_SUBMIT_REPO` (`owner/repo`, for the GitHub issue link). Without them the Submit page shows no links.
+4. Deploy. After you know the URL, add `og:url` and an `og:image` to `index.html`.
+
+To refresh the data: run `npm run scrape` locally, commit `data/events.json`, push; Vercel rebuilds. The site drops ended events by the visitor's date, so it stays tidy between rebuilds.
+
+## Roadmap
+
+- Check or replace the guessed URLs in `data/sources.json`; verify MLH, Zindi and dev.events parsing against live pages.
+- Fix the LinkedIn selectors against the real page; store post dates as ISO.
+- A scheduled scrape (GitHub Action) that opens a PR with data changes.
+- Per-session schedules so "SA-friendly" is exact for multi-day live events.
+- og:image, sitemap, and a "add to calendar" link on each card.
