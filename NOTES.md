@@ -262,3 +262,22 @@ Run: `npm install`, `npm run dev`. Deploy steps are in the README. Nothing has b
 The other 22 seed events are Devpost listings marked verified; they were read from Devpost, but dates may have shifted. `data/events.json` also holds scraper-added events (all unverified) from stage 6/10 runs.
 
 Shortcuts/known limits: see the "Not verified" lists in earlier sections. `npm audit` reports dev-tooling vulnerabilities (not addressed).
+
+## 2026-10-29 - Stage 16: review fixes, data safety, review CLI and submit
+
+Done (a-h):
+- (a) `scripts/lib/files.ts`: `writeJsonAtomic` (`.tmp` + rename, creates the folder), `readJson`, `saveEvents` (one-event-per-line layout; moves `updated` to today only if the text changed). Used by the scraper, review CLI and LinkedIn scraper. Review writes events.json first, then the queue, after every accept/reject. LinkedIn saves candidates in `finally`.
+- (b) `acceptEvent` in `scripts/review/convert.ts`: matches by id or `sameEvent`; unverified match is replaced (old tags kept if the new build has none), verified match is skipped with a message; ended events are refused. `-` clears a prefilled answer (`answer()`); venue, prize, notes are prompted; blank country stays null, typed country is uppercased. The CLI now reads stdin through the readline async iterator (`rl.question` drops piped lines) and exits cleanly on EOF; it also shows the `past` flag if a queue item has one (stage 17 will set it).
+- (c) `validateEvent` url: `new URL`, http(s), host.
+- (d) `data/review/` and `*.json.tmp` git-ignored; nothing was tracked there. CLI creates the queue files.
+- (e) Submit: email only in the mailto body; compact JSON; country uppercased/null; notes `maxLength` 500 (also checked); `Copy details` button when mailto >1900 or issue >7500 (the copied text never contains the email); longer backtick fence when notes contain backticks; `VITE_SUBMIT_REPO` checked against the regex (the email too, to stop `?cc=` injection); `<Submit email repo>` props default to the env; no target = "Submissions are not open yet" and a warning during `vite build` only.
+- (f) Footer from `creditedSources()` + "and organiser submissions"; `updated` in events.json set to 2026-10-27.
+- (g) Focus moves to the h1 on route change (not on first load); submit form has one summary alert, `aria-invalid`/`aria-describedby`, focus on the first bad field, "Links ready" in the status line; the form is `noValidate` so the summary shows instead of the browser's bubbles.
+- (h) README says Node 20.18+.
+
+`npm run build` passes (with the no-target warning); `npm run preview` was started and `/` and `/favicon.svg` returned 200 (HTML with `#root`, `image/svg+xml`). Not eyeballed in a browser.
+
+Tests: 187 pass (`npm test`). New: `src/stage16.test.tsx`, plus cases in `tests/review.test.ts` (including a CLI accept run with piped stdin).
+Existing assertions deliberately changed (none in regression/regression2): `tests/review.test.ts` "defaulting country to ZA" now expects null; its `addEvent` test became the `acceptEvent` test (addEvent was removed); `src/submit.test.tsx` JSON expectation is compact, and the empty-form test passes `email`/`repo` props. K3a/K3b/K3c untouched.
+
+Notes: the LinkedIn `finally` test is a source-text check (the browser part still isn't run). The credited-source names map by substring of each event's `source`; unknown sources show as "organiser and university pages".
