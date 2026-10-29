@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 title: Hackathon Hub (South Africa)
 stack: Vite + React + TypeScript / Vitest / Node scrapers (tsx, cheerio, playwright-core)
 test_command: npm test
