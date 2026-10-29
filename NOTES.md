@@ -221,3 +221,15 @@ Not verified / shortcuts:
 - The `review` CLI's prompt loop was not run interactively (only the pure conversion functions are tested). Not eyeballed in a browser.
 - Review writes events appended at the end; the next `npm run scrape` re-sorts them. The scraper's prune only touches scraper sources, so `review`/`submission`/`linkedin` events survive.
 - Accepted LinkedIn items get no tags; add by hand if wanted. No `.gitignore` change (submissions may contain organiser data; the contact email is not put in the JSON block).
+
+## 2026-10-29 - Stage 14: polish
+
+Built:
+- `index.html`: description, theme-color, Open Graph/Twitter tags (no og:image or og:url: the deployed URL isn't known; add both after deploying), SVG favicon (`public/favicon.svg`), a "Loading hackathons…" placeholder inside `#root` and a `<noscript>` message.
+- `Root.tsx`: skip link (script-focuses `<main>`, since a `#main` href would clash with hash routing), per-page `document.title`, footer crediting sources with "Data last updated <date>".
+- `events.json` has a new top-level `"updated"` date; `lastUpdated()` in `events.ts` reads it. `npm run scrape` sets it to today only when the written data changed.
+- CSS: `:focus-visible` outlines, reduced-motion-aware smooth scroll. Existing colours already pass contrast (control border 4.5:1+, accent on white fine); not re-measured further.
+- Empty and error states already existed (stage 8); the "loading" state is only the static placeholder, since data is bundled.
+- Tests: 158 pass (`npm test`); `npm run build` passes and `dist/` contains index.html and favicon.svg.
+
+Not verified: `npm run preview` was not started (no long-running server in this session), only the dist output was checked; not eyeballed in a browser or with a screen reader. The footer source list is hand-written, not generated from the scrapers.
