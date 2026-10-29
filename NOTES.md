@@ -281,3 +281,38 @@ Tests: 187 pass (`npm test`). New: `src/stage16.test.tsx`, plus cases in `tests/
 Existing assertions deliberately changed (none in regression/regression2): `tests/review.test.ts` "defaulting country to ZA" now expects null; its `addEvent` test became the `acceptEvent` test (addEvent was removed); `src/submit.test.tsx` JSON expectation is compact, and the empty-form test passes `email`/`repo` props. K3a/K3b/K3c untouched.
 
 Notes: the LinkedIn `finally` test is a source-text check (the browser part still isn't run). The credited-source names map by substring of each event's `source`; unknown sources show as "organiser and university pages".
+
+## 2026-10-29 - Stage 17: review fixes, live sources and LinkedIn extraction
+
+Done (a-h), in `scripts/scrape/more.ts`, `jsonld.ts`, `devpost.ts`, `scripts/linkedin/extract.ts`:
+- (a) MLH: `mlhEvents` parses `props.upcomingEvents` from `<script data-page="app">` at `https://www.mlh.com/seasons/2027/events`. digital -> online (country null); physical/hybrid_physical -> in-person/hybrid only when `mlhPlace` says South Africa (last part 'South Africa'/'ZA', or exactly a known city + its full province name). Url = `websiteUrl` if http(s), else `https://www.mlh.com` + `url`; id `mlh-<slug>`. Fixture `tests/fixtures/mlh-season.html` rewritten (includes Durham NC, Bethlehem PA, Worcester MA, Newcastle).
+- (b) Zindi: `zindi` is now a custom source over `api.zindi.world/v1/competitions` (50 per page, stops on a short page, cap 10), `zindiEvents` filters/maps per the plan. Fixture `tests/fixtures/zindi.json` (`zindi.html` removed). `jsonLdSource`'s `always` option is now unused by the sources but kept (still tested).
+- (c) dev.events left alone. (d) `data/sources.json` now has only Geekulcha, EDHE and ITWeb, with the reason in `_note` and the README; `tests/sources.test.ts` needs only 1 URL.
+- (e) JSON-LD ids are `<source>-<host>-<path>` slugified (e.g. `sites-wits-ac-za-events-hackathon`), so the doubled prefix on luma/eventbrite ids (`luma-luma-com-...`) is deliberate. Existing luma/eventbrite entries in events.json under old ids are matched by URL via `sameEvent` or pruned when stale.
+- (f) `AbortSignal.timeout(20000)` on every scraper fetch (jsonld `get`, devpost, zindi); tested.
+- (g) `extractCandidate(text, today = todayInSA())`: codes (`GP`, `KZN`...) only as `<SA city>, XX`; Observatory/Claremont/Woodstock/George only when followed by `, <SA city/province/South Africa>`; `RSA` uppercase whole word not before encryption/key; `May` only capitalised; dates after close/closes/deadline/apply by/register by skipped; only the last date range is returned in `dates`; `2026/11/14`, `2026-11-14`, `14/11/2026` parse; `past: true` (only present when true) for 'we won', 'congratulations' or a last date before today. The review CLI already printed the `past` flag (stage 16). Tests use every false positive from the review.
+
+Assertions deliberately changed: `src/regression2.test.tsx` — the Zindi test now feeds an API-shaped page (same intent: no hackathon keyword needed) and the MLH test builds the new JSON page (Joburg kept as ZA, Lagos dropped). The JSON-LD competition fixture stays for the dev.events/sites checks. `tests/linkedin.test.ts` first test uses `toMatchObject` (a `past` key appears once 15 Nov 2026 has gone by). `tests/jsonld.test.ts` / `scrape.test.ts` id expectations follow the new id format. K3a/K3b/K3c untouched.
+
+Tests: 205 pass (`npm test`), `npm run build` passes.
+
+Live `npm run scrape` (29 Oct):
+```
+devpost: 173 fetched, 75 kept
+luma: 7 fetched, 0 kept
+eventbrite: 5 fetched, 2 kept
+mlh: 1 fetched, 0 kept
+zindi: 10 fetched, 0 kept
+dev.events: 1 fetched, 0 kept
+sites: 3 fetched, 0 kept
+window: 10 scraped events ended or start after 2026-12-31
+prune: 5 stale scraped entries removed
+merge: 3 added, 4 updated, 23 duplicates skipped, 77 total
+```
+**Sources that still return 0:** luma (popular city events, no hackathons), mlh, zindi, dev.events, sites.
+- MLH: parsing works against the live page (63 upcoming events, formats physical/hybrid_physical only), but none are digital or in South Africa today, so 0 is correct.
+- Zindi: the API answers, but anonymously it returns only closed competitions (465 of 515 paged; `meta.open_count` is 7). `?status=open` reports 7 but returns an empty `data`, so the open ones seem to need a signed-in request. 0 kept is therefore the API's limit, not a parse bug; a Zindi login/token would be needed (not attempted).
+- dev.events keeps 0 conferences (correct); sites: Geekulcha, EDHE, ITWeb load but have no Event JSON-LD.
+- Eventbrite kept 2 this time.
+
+Housekeeping: `scripts/probe.ts` is an untracked scratch file I could not delete (rm was denied); it is an empty module, delete it. Date-only MLH values are ISO datetimes with Z (midnight UTC), shown in SAST.
