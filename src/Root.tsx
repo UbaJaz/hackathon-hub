@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import App from './App';
-import { lastUpdated } from './lib/events';
+import { creditedSources, lastUpdated } from './lib/events';
 import { About, Submit } from './pages';
 
 const updated = lastUpdated();
+const credits = creditedSources();
 
 const PAGES = { '#/submit': Submit, '#/about': About };
 
@@ -20,6 +21,17 @@ export default function Root() {
   useEffect(() => {
     document.title = title ? `${title} | Hackathon Hub South Africa` : 'Hackathon Hub South Africa';
   }, [title]);
+  // On a route change, move focus to the new page's h1 so keyboard and screen-reader users land on it.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const h1 = document.querySelector('h1');
+    h1?.setAttribute('tabindex', '-1');
+    h1?.focus();
+  }, [hash]);
   // A "#main" link would clash with the hash router, so the skip link moves focus by script.
   const skip = (e: { preventDefault(): void }) => {
     e.preventDefault();
@@ -37,10 +49,7 @@ export default function Root() {
       </nav>
       {Page ? <Page /> : <App />}
       <footer className="footer">
-        <p>
-          Sources: Devpost, MLH, Zindi, dev.events, Eventbrite, Luma, organiser and university pages, and submissions
-          from organisers. Always check the organiser's page before you enter.
-        </p>
+        <p>Sources: {credits.join(', ')} and organiser submissions. Always check the organiser's page before you enter.</p>
         {updated && <p>Data last updated {updated}.</p>}
       </footer>
     </>

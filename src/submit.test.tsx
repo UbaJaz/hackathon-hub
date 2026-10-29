@@ -22,7 +22,7 @@ describe('submit helpers', () => {
     const l = submitLinks(good, 'team@example.com', 'me/hub');
     expect(l.mailto.startsWith('mailto:team@example.com?subject=Hackathon%20submission%3A%20Cape%20Hack%20%26%20Co')).toBe(true);
     const body = new URL(l.issue).searchParams.get('body')!;
-    expect(body).toContain('"start": "2026-11-14"');
+    expect(body).toContain('"start":"2026-11-14"'); // compact JSON
     expect(l.issue.startsWith('https://github.com/me/hub/issues/new?')).toBe(true);
     expect(new URLSearchParams(l.mailto.split('?')[1]).get('body')).toBe(body);
   });
@@ -41,7 +41,7 @@ describe('pages', () => {
   });
 
   it('submit form shows errors for an empty form and no links', () => {
-    render(<Submit />);
+    render(<Submit email="team@example.com" repo="me/hub" />);
     fireEvent.submit(screen.getByRole('button', { name: 'Prepare submission' }).closest('form')!);
     expect(screen.getByRole('status').textContent).toContain('fix the problems');
     expect(screen.queryByText('Send by email')).toBeNull();

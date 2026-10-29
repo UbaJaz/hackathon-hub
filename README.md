@@ -6,7 +6,7 @@ Unverified events and events with estimated dates carry a visible badge. All tim
 
 ## Setup
 
-Needs Node 18+ (Node 20+ recommended).
+Needs Node 20.18 or newer (cheerio and playwright-core require it).
 
 ```
 npm install

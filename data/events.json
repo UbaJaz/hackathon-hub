@@ -1,6 +1,6 @@
 {
   "_note": "Site data. Seeded from data/seed/events.json on 26 Oct 2026. verified=false means details must be checked before trusting. dates_estimated=true means dates were inferred.",
-  "updated": "2026-10-29",
+  "updated": "2026-10-27",
   "events": [
     {"id":"devpost-mca-2026-projects","title":"MCA 2026 projects","organiser":"Mizzou Computing Association","kind":"hackathon","mode":"online","country":null,"start":"2026-02-27","end":"2026-12-25","url":"https://mca-2026-projects.devpost.com/","tags":["beginner-friendly"],"source":"devpost.com","verified":false,"dates_estimated":false},
     {"id":"dsh-hacks-v2","title":"DSH Hacks V2","organiser":"DSH","kind":"hackathon","mode":"online","country":null,"start":"2026-06-24","end":"2026-11-15","url":"https://dsh-hacks-v2.devpost.com/","tags":["beginner-friendly","open-ended"],"source":"devpost.com","verified":true,"dates_estimated":false},

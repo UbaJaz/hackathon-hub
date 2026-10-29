@@ -43,7 +43,16 @@ const isTimezone = (v: unknown): v is string => {
     return false;
   }
 };
-const isStrArray = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
+/** http(s) URL with a host that parses cleanly; rejects 'https:// bad url' and attribute-injection strings. */
+const isWebUrl = (s: string): boolean => {
+  try {
+    const u = new URL(s);
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname !== '';
+  } catch {
+    return false;
+  }
+};
+const isStrArray =(v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
 
 /** Returns the event, or throws an Error naming the id and the first bad field. */
 export function validateEvent(raw: unknown): Event {
@@ -62,7 +71,7 @@ export function validateEvent(raw: unknown): Event {
   if (!isDate(e.end)) fail('end');
   const tz = e.timezone as string | undefined;
   if (toMs(e.end as string, tz, true) < toMs(e.start as string, tz)) fail('end (before start)');
-  if (!/^https?:\/\//.test(e.url as string)) fail('url');
+  if (!isWebUrl(e.url as string)) fail('url');
   if (!isStrArray(e.tags)) fail('tags');
   if (e.audience !== undefined && !isStrArray(e.audience)) fail('audience');
   if (typeof e.verified !== 'boolean') fail('verified');
@@ -90,6 +99,22 @@ export function parseEvents(raw: unknown[], now: Date = new Date()): Event[] {
 /** ISO date the data file was last changed by `npm run scrape`; null if absent or malformed. */
 export function lastUpdated(raw: { updated?: unknown } = data): string | null {
   return isStr(raw.updated) && isIsoDate(raw.updated) ? raw.updated : null;
+}
+
+const SOURCE_NAMES: [RegExp, string][] = [
+  [/devpost/i, 'Devpost'], [/mlh/i, 'MLH'], [/zindi/i, 'Zindi'], [/dev\.events/i, 'dev.events'],
+  [/eventbrite/i, 'Eventbrite'], [/luma/i, 'Luma'], [/linkedin/i, 'LinkedIn posts'],
+];
+
+/** Display names of the sources that actually appear in the data (anything else is "organiser and university pages"). */
+export function creditedSources(raw: { events: { source?: unknown }[] } = data): string[] {
+  const names = new Set<string>();
+  for (const e of raw.events) {
+    const s = typeof e.source === 'string' ? e.source : '';
+    if (s === 'submission' || s === 'review') continue;
+    names.add(SOURCE_NAMES.find(([re]) => re.test(s))?.[1] ?? 'organiser and university pages');
+  }
+  return [...names].sort((a, b) => Number(a.startsWith('organiser')) - Number(b.startsWith('organiser')) || a.localeCompare(b));
 }
 
 export function loadEvents(now: Date = new Date()): Event[] {

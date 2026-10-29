@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EMPTY_FORM, checkForm, submitLinks, type SubmitForm } from './lib/submit';
+import { EMPTY_FORM, NOTES_MAX, SUBMIT_EMAIL, SUBMIT_REPO, bodyText, checkForm, submitLinks, type SubmitForm } from './lib/submit';
 
 export function About() {
   return (
@@ -38,47 +38,108 @@ const FIELDS: { key: keyof SubmitForm; label: string; type?: string; options?: s
   { key: 'contact', label: 'Your email (optional)', type: 'email' },
 ];
 
-export function Submit() {
+export function Submit({ email = SUBMIT_EMAIL, repo = SUBMIT_REPO }: { email?: string; repo?: string } = {}) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [shown, setShown] = useState(false);
+  const [copied, setCopied] = useState(false);
   const errors = checkForm(form);
-  const links = shown ? submitLinks(form) : null;
+  const links = shown ? submitLinks(form, email, repo) : null;
   const bad = Object.keys(errors).length > 0;
+  const badKeys = [...FIELDS.map((f) => f.key), 'notes' as const].filter((k) => errors[k]);
+  const tooLong = !!links && !bad && ((!!email && !links.mailto) || (!!repo && !links.issue));
+
+  if (!email && !repo) {
+    return (
+      <main>
+        <h1>Submit a hackathon</h1>
+        <p>Submissions are not open yet. Please check back soon.</p>
+      </main>
+    );
+  }
+
+  const field = (key: keyof SubmitForm) => ({
+    id: `f-${key}`,
+    'aria-invalid': shown && errors[key] ? (true as const) : undefined,
+    'aria-describedby': shown && errors[key] ? `f-${key}-err` : undefined,
+  });
+  const err = (key: keyof SubmitForm) =>
+    shown && errors[key] && (
+      <span id={`f-${key}-err`} className="field-error">
+        {errors[key]}
+      </span>
+    );
 
   return (
     <main>
       <h1>Submit a hackathon</h1>
       <p className="meta">Fill in the details, then send them by email or as a GitHub issue. Nothing is stored on this site.</p>
+      {email && repo && (
+        <p className="meta">
+          Your email, if you add it, is only put in the email. It is never put in the public GitHub issue.
+        </p>
+      )}
+      {shown && bad && (
+        <div role="alert">
+          <p>Please fix {badKeys.length === 1 ? 'this problem' : `these ${badKeys.length} problems`}:</p>
+          <ul>
+            {badKeys.map((k) => (
+              <li key={k}>
+                <a
+                  href={`#f-${k}`}
+                  onClick={(e) => {
+                    e.preventDefault(); // a #fragment link would change the hash route
+                    document.getElementById(`f-${k}`)?.focus();
+                  }}
+                >
+                  {errors[k]}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <form
         className="filters"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           setShown(true);
+          setCopied(false);
+          const first = badKeys[0];
+          if (first) document.getElementById(`f-${first}`)?.focus();
         }}
       >
         {FIELDS.map((f) => (
           <label key={f.key}>
             {f.label}
             {f.options ? (
-              <select value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}>
+              <select {...field(f.key)} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}>
                 {f.options.map((o) => (
                   <option key={o}>{o}</option>
                 ))}
               </select>
             ) : (
               <input
+                {...field(f.key)}
                 type={f.type ?? 'text'}
                 value={form[f.key]}
                 required={f.required}
                 onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
               />
             )}
-            {shown && errors[f.key] && <span role="alert">{errors[f.key]}</span>}
+            {err(f.key)}
           </label>
         ))}
         <label>
           Anything else (optional)
-          <textarea value={form.notes} rows={3} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+          <textarea
+            {...field('notes')}
+            value={form.notes}
+            rows={3}
+            maxLength={NOTES_MAX}
+            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+          />
+          {err('notes')}
         </label>
         <button type="submit" className="primary">
           Prepare submission
@@ -86,7 +147,9 @@ export function Submit() {
       </form>
       <p role="status">
         {links && bad && 'Please fix the problems above.'}
-        {links && !bad && !links.mailto && !links.issue && 'Submissions are not configured on this site yet.'}
+        {links && !bad && tooLong && 'These details are too long for a link: copy them instead.'}
+        {links && !bad && !tooLong && 'Links ready'}
+        {copied && ' Details copied.'}
       </p>
       {links && !bad && (
         <p>
@@ -96,6 +159,17 @@ export function Submit() {
             <a href={links.issue} target="_blank" rel="noopener noreferrer">
               Open a GitHub issue
             </a>
+          )}
+          {tooLong && (
+            <>
+              {' '}
+              <button
+                type="button"
+                onClick={() => navigator.clipboard?.writeText(bodyText(form, false)).then(() => setCopied(true), () => {})}
+              >
+                Copy details
+              </button>
+            </>
           )}
         </p>
       )}
