@@ -3,6 +3,10 @@ dist/
 .linkedin-profile/
 .env
 
+# LinkedIn names and post text: never push
+data/review/
+*.json.tmp
+
 # OneNote junk
 *.onetoc2
 *.one

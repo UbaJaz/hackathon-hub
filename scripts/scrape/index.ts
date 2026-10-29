@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import type { Event } from '../../src/lib/events';
+import { saveEvents } from '../lib/files';
 import { devpost } from './devpost';
 import { eventbrite, luma } from './jsonld';
 import { devEvents, mlh, sites, zindi } from './more';
@@ -43,17 +44,5 @@ const { events, added, updated, skipped } = merge(existing, dedupe(current));
 events.sort((a, b) => toMs(a.start, a.timezone) - toMs(b.start, b.timezone));
 console.log(`merge: ${added} added, ${updated} updated, ${skipped} duplicates skipped, ${events.length} total`);
 
-// Keep the one-event-per-line layout so diffs stay readable, and any other top-level keys.
-const { _note, events: _old, ...rest } = file as Record<string, unknown>;
-const body = events.map((e) => `    ${JSON.stringify(e)}`).join(',\n');
-const render = (r: Record<string, unknown>) => {
-  const lines = [`  "_note": ${JSON.stringify(_note)}`, ...Object.entries(r).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`)];
-  return `{\n${lines.join(',\n')},\n  "events": [\n${body}\n  ]\n}\n`;
-};
 // `updated` (shown in the site footer) only moves when the data actually changed.
-let out = render(rest);
-if (out !== readFileSync(FILE, 'utf8')) out = render({ ...rest, updated: today });
-if (out !== readFileSync(FILE, 'utf8')) {
-  writeFileSync(FILE, out);
-  console.log(`wrote ${FILE}`);
-}
+if (saveEvents(FILE, file as Record<string, unknown>, events, today)) console.log(`wrote ${FILE}`);

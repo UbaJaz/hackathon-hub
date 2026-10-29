@@ -1,7 +1,7 @@
 // Hand-run only: `npm run scrape:linkedin`. Opens a visible Chrome with a dedicated profile;
 // sign in to LinkedIn once in that window. Results go to data/review/linkedin.json, never events.json.
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { readJson, writeJsonAtomic } from '../lib/files';
 import { extractCandidate, type Candidate } from './extract';
 
 const QUERIES = ['hackathon South Africa', 'hackathon Johannesburg', 'hackathon Cape Town', 'hackathon Durban'];
@@ -23,7 +23,7 @@ const pause = (page: { waitForTimeout(ms: number): Promise<void> }) =>
 
 const context = await chromium.launchPersistentContext(PROFILE, { channel: 'chrome', headless: false });
 const page = context.pages()[0] ?? (await context.newPage());
-const old: Queued[] = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')).candidates ?? [] : [];
+const old: Queued[] = readJson<{ candidates?: Queued[] }>(OUT, {}).candidates ?? [];
 const seen = new Set(old.map((c) => c.link ?? c.text));
 const added: Queued[] = [];
 let taken = 0;
@@ -62,9 +62,8 @@ try {
     }
   }
 } finally {
-  await context.close();
+  // Save what was found so far, even if the window was closed or a goto failed mid-run.
+  writeJsonAtomic(OUT, { candidates: [...old, ...added] });
+  console.log(`linkedin: ${taken} posts read, ${added.length} candidates queued in ${OUT}`);
+  await context.close().catch(() => {});
 }
-
-mkdirSync('data/review', { recursive: true });
-writeFileSync(OUT, JSON.stringify({ candidates: [...old, ...added] }, null, 2) + '\n');
-console.log(`linkedin: ${taken} posts read, ${added.length} candidates queued in ${OUT}`);

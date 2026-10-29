@@ -1,4 +1,6 @@
+import { toMs, todayInSA } from '../../src/lib/dates';
 import { validateEvent, type Event } from '../../src/lib/events';
+import { sameEvent } from '../scrape/pipeline';
 
 /** One queued record from data/review/linkedin.json or submissions.json; `status` is set once reviewed. */
 export interface Queued {
@@ -20,7 +22,6 @@ export function draftFrom(q: Queued, from: 'linkedin' | 'submission'): Draft {
     const d: Draft = {};
     for (const k of ['title', 'organiser', 'kind', 'mode', 'country', 'province', 'city', 'venue', 'start', 'end', 'url', 'prize', 'notes'])
       d[k] = str(q[k]);
-    d.country ||= 'ZA';
     d.source = 'submission';
     return d;
   }
@@ -53,7 +54,7 @@ export function buildEvent(d: Draft): Event {
     organiser: d.organiser?.trim(),
     kind: d.kind,
     mode: d.mode,
-    country: opt('country') ?? null,
+    country: opt('country')?.toUpperCase() ?? null,
     province: opt('province') ?? null,
     city: opt('city') ?? null,
     venue: opt('venue'),
@@ -69,9 +70,28 @@ export function buildEvent(d: Draft): Event {
   });
 }
 
-/** Adds the event to the events list unless the id or URL is already there. Returns true when added. */
-export function addEvent(events: Event[], ev: Event): boolean {
-  if (events.some((e) => e.id === ev.id || e.url === ev.url)) return false;
-  events.push(ev);
-  return true;
+/** Applies a prompt answer to a prefilled value: blank keeps it, `-` clears it. */
+export function answer(input: string, def = ''): string {
+  const a = input.trim();
+  return a === '-' ? '' : a || def;
+}
+
+export type Accepted = 'added' | 'replaced' | 'skipped';
+
+/**
+ * Builds the verified event from a draft and puts it in `events` (mutating). A matching event
+ * (same id or `sameEvent`) that is unverified is replaced; a verified one is left alone ('skipped').
+ * Throws the validateEvent message for a bad field, or if the event has already ended.
+ */
+export function acceptEvent(events: Event[], d: Draft, today = todayInSA()): { result: Accepted; event: Event } {
+  const ev = buildEvent(d);
+  if (todayInSA(new Date(toMs(ev.end, ev.timezone, true))) < today) throw new Error(`event already ended on ${ev.end}`);
+  const i = events.findIndex((e) => e.id === ev.id || sameEvent(e, ev));
+  if (i < 0) {
+    events.push(ev);
+    return { result: 'added', event: ev };
+  }
+  if (events[i].verified) return { result: 'skipped', event: events[i] };
+  events[i] = { ...ev, tags: ev.tags.length ? ev.tags : events[i].tags };
+  return { result: 'replaced', event: events[i] };
 }
