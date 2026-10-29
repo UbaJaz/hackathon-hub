@@ -104,7 +104,8 @@ export const zindi: Source = {
   name: 'zindi',
   async fetch() {
     const pages: unknown[] = [];
-    for (let page = 1; page <= 10; page++) {
+    // The API is 0-indexed; page 0 holds the newest (open) competitions.
+    for (let page = 0; page < 10; page++) {
       const res = await fetch(`${ZINDI_API}?page=${page}&per_page=${ZINDI_PAGE}`, {
         headers: { accept: 'application/json', 'user-agent': 'hackathon-hub-scraper (student project)' },
         signal: AbortSignal.timeout(20000),

@@ -54,7 +54,9 @@ describe('zindi api', () => {
     });
     const raw = await zindi.fetch();
     expect(raw).toHaveLength(3);
-    expect(calls[1]).toContain('page=2&per_page=50');
+    // 0-indexed: page 0 holds the open competitions
+    expect(calls[0]).toContain('page=0&per_page=50');
+    expect(calls[1]).toContain('page=1&per_page=50');
   });
 });
 
