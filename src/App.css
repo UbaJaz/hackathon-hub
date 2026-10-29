@@ -50,6 +50,15 @@ button.link { font: inherit; background: none; border: 0; padding: 0; color: var
 .filters [role='alert'] { color: #a31515; font-size: 0.85rem; }
 button.primary { font: inherit; padding: 0.6rem 1rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
 
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tabs button[aria-pressed='true']:focus-visible { outline-color: var(--text); }
+.skip { position: absolute; left: 0.5rem; top: -4rem; background: var(--card); padding: 0.5rem 0.75rem; border-radius: 6px; z-index: 1; }
+.skip:focus { top: 0.5rem; }
+main:focus { outline: none; }
+.footer { max-width: 72rem; margin: 2rem auto 0; padding: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
+.footer p { margin: 0.25rem 0; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
 @media (min-width: 40rem) {
   .filters { grid-template-columns: 2fr 1fr 1fr; }
   .filters.near { grid-template-columns: 1fr 1fr 1fr; }

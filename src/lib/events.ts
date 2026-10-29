@@ -87,6 +87,11 @@ export function parseEvents(raw: unknown[], now: Date = new Date()): Event[] {
     .sort((a, b) => toMs(a.start, a.timezone) - toMs(b.start, b.timezone) || end(a) - end(b));
 }
 
+/** ISO date the data file was last changed by `npm run scrape`; null if absent or malformed. */
+export function lastUpdated(raw: { updated?: unknown } = data): string | null {
+  return isStr(raw.updated) && isIsoDate(raw.updated) ? raw.updated : null;
+}
+
 export function loadEvents(now: Date = new Date()): Event[] {
   return parseEvents(data.events, now);
 }

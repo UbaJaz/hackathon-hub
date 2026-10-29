@@ -45,9 +45,14 @@ console.log(`merge: ${added} added, ${updated} updated, ${skipped} duplicates sk
 
 // Keep the one-event-per-line layout so diffs stay readable, and any other top-level keys.
 const { _note, events: _old, ...rest } = file as Record<string, unknown>;
-const lines = [`  "_note": ${JSON.stringify(_note)}`, ...Object.entries(rest).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`)];
 const body = events.map((e) => `    ${JSON.stringify(e)}`).join(',\n');
-const out = `{\n${lines.join(',\n')},\n  "events": [\n${body}\n  ]\n}\n`;
+const render = (r: Record<string, unknown>) => {
+  const lines = [`  "_note": ${JSON.stringify(_note)}`, ...Object.entries(r).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`)];
+  return `{\n${lines.join(',\n')},\n  "events": [\n${body}\n  ]\n}\n`;
+};
+// `updated` (shown in the site footer) only moves when the data actually changed.
+let out = render(rest);
+if (out !== readFileSync(FILE, 'utf8')) out = render({ ...rest, updated: today });
 if (out !== readFileSync(FILE, 'utf8')) {
   writeFileSync(FILE, out);
   console.log(`wrote ${FILE}`);

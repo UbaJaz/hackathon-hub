@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { EMPTY_FORM, checkForm, submitLinks, submissionJson } from './lib/submit';
 import { About, Submit } from './pages';
 import Root from './Root';
+import { lastUpdated } from './lib/events';
 
 const good = { ...EMPTY_FORM, title: 'Cape Hack & Co', organiser: 'UCT', start: '2026-11-14', end: '2026-11-15', url: 'https://uct.ac.za/hack', city: 'Cape Town' };
 
@@ -44,6 +45,21 @@ describe('pages', () => {
     fireEvent.submit(screen.getByRole('button', { name: 'Prepare submission' }).closest('form')!);
     expect(screen.getByRole('status').textContent).toContain('fix the problems');
     expect(screen.queryByText('Send by email')).toBeNull();
+  });
+
+  it('root has a skip link, a sources footer with the data date, and per-page titles', () => {
+    window.location.hash = '#/about';
+    render(<Root />);
+    expect(screen.getByRole('link', { name: 'Skip to content' })).toBeTruthy();
+    expect(screen.getByRole('contentinfo').textContent).toMatch(/Devpost.*Data last updated \d{4}-\d{2}-\d{2}\./);
+    expect(document.title).toBe('About | Hackathon Hub South Africa');
+    window.location.hash = '';
+  });
+
+  it('lastUpdated accepts only an ISO date', () => {
+    expect(lastUpdated({ updated: '2026-10-29' })).toBe('2026-10-29');
+    expect(lastUpdated({ updated: 'yesterday' })).toBeNull();
+    expect(lastUpdated({})).toBeNull();
   });
 
   it('root switches pages by hash', () => {
