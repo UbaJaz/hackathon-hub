@@ -233,3 +233,32 @@ Built:
 - Tests: 158 pass (`npm test`); `npm run build` passes and `dist/` contains index.html and favicon.svg.
 
 Not verified: `npm run preview` was not started (no long-running server in this session), only the dist output was checked; not eyeballed in a browser or with a screen reader. The footer source list is hand-written, not generated from the scrapers.
+
+## 2026-10-29 - Stage 15: finish and hand over
+
+Built: `README.md` (what it is, setup, `npm run dev`, scraping, LinkedIn by hand with ToS/ban warning, reviewing, adding events by hand, Vercel deploy, roadmap). Final `npm test` (158 pass) and `npm run build` both pass. No code changed.
+
+### Handover for the owner
+
+Run: `npm install`, `npm run dev`. Deploy steps are in the README. Nothing has been pushed.
+
+**Do before launch**
+- Set `VITE_SUBMIT_EMAIL` and `VITE_SUBMIT_REPO` in Vercel, or the Submit page shows no links.
+- After deploying, add `og:url` and `og:image` to `index.html`.
+- Run `npm run scrape` once more close to launch and read the summary (Luma and Eventbrite found 0 relevant events on 27 Oct; MLH, Zindi, dev.events and `data/sources.json` URLs have never been run live; the sources.json URLs are guesses).
+- Never eyeballed in a browser or with a screen reader; `npm run preview` was never started. Open the site and click through all three tabs, Submit and About.
+- `npm run review` and `npm run scrape:linkedin` were never run interactively; LinkedIn selectors are guesses.
+
+**Unverified seed events (8 of 30 in `data/seed/events.json`, `verified: false`) - please check each:**
+1. `fnb-app-of-the-year-hackathon-2026` - FNB App of the Year Hackathon (from a LinkedIn post of 25 Oct); dates 23-26 Oct estimated, so it has probably already ended; consider removing.
+2. `w3node-cape-town-2026` - W3Node, 12-14 Nov; dates not estimated, URL fixed in stage 9 from the live Eventbrite listing.
+3. `edhe-waste-innovation-challenge-2026` - EDHE Waste Innovation Challenge; 1-31 Dec estimated (expressions of interest open 1 Dec); public universities only.
+4. `huawei-ict-competition-2026-2027-southern-africa` - registration window estimated from other regions; confirm with your Huawei ICT Academy.
+5. `atf-ai-challenge-2026` - ATF AI Challenge, Aug 2026-Apr 2027 estimated; open to Ghana, Nigeria, Kenya, South Africa.
+6. `african-youth-ai-robotics-2026` - Presidential African Youth in AI and Robotics; deadline not found, dates estimated.
+7. `international-ai-startup-challenge-2026` - 2 Nov-20 Dec; dates not flagged as estimated but the source is a scholarship aggregator (linkforscholarship.com), so check the organiser's own site.
+8. `waicy-2026` - WAICY, 4-6 Dec; dates not flagged as estimated; check waicy.org.
+
+The other 22 seed events are Devpost listings marked verified; they were read from Devpost, but dates may have shifted. `data/events.json` also holds scraper-added events (all unverified) from stage 6/10 runs.
+
+Shortcuts/known limits: see the "Not verified" lists in earlier sections. `npm audit` reports dev-tooling vulnerabilities (not addressed).
