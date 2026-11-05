@@ -34,7 +34,7 @@ const events = [
   ev({ id: 'a', title: 'Running Hack', start: '2026-10-20', end: '2026-11-30', prize: 'R10 000', tags: ['ai', 'web'] }),
   ev({ id: 'b', title: 'Later Cup', kind: 'competition', start: '2026-12-01', end: '2026-12-02', verified: false, city: 'Cape Town', tags: ['robotics'] }),
   ev({ id: 'c', title: 'Estimated Jam', start: '2026-11-10', end: '2026-11-11', dates_estimated: true }),
-  ev({ id: 'd', title: 'Too Far', start: '2027-01-15', end: '2027-01-16' }),
+  ev({ id: 'd', title: 'Too Far', start: '2027-11-15', end: '2027-11-16' }),
 ];
 const today = '2026-10-26';
 
@@ -48,7 +48,7 @@ describe('view helpers', () => {
   it('collapses a single-day range', () => {
     expect(formatRange({ start: '2026-11-05', end: '2026-11-05' })).toBe('5 Nov 2026');
   });
-  it('splits sections and drops events after 31 Dec 2026', () => {
+  it('splits sections and drops events after the rolling window end', () => {
     const { now, upcoming } = splitSections(events, today);
     expect(now.map((e) => e.id)).toEqual(['a']);
     expect(upcoming.map((e) => e.id)).toEqual(['b', 'c']);
@@ -116,7 +116,7 @@ describe('App', () => {
     expect(within(now).getByText('Running Hack')).toBeTruthy();
     expect(within(up).getByText('Later Cup')).toBeTruthy();
     expect(screen.queryByText('Too Far')).toBeNull();
-    expect(screen.getByText(/until 31 Dec 2026/)).toBeTruthy();
+    expect(screen.getByText(/for the next 12 months/)).toBeTruthy();
   });
 
   it('renders card details, badges and an external link', () => {

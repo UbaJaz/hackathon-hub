@@ -116,7 +116,7 @@ describe('merge, window and tags', () => {
   });
   it('drops scraped events outside the window and prunes stale unverified scraper entries only', () => {
     const today = '2026-11-01';
-    expect(inWindow(ev({ start: '2027-01-02', end: '2027-01-03' }), today)).toBe(false);
+    expect(inWindow(ev({ start: '2027-11-02', end: '2027-11-03' }), today)).toBe(false);
     expect(inWindow(ev({ start: '2026-10-01', end: '2026-10-31' }), today)).toBe(false);
     expect(inWindow(ev({ start: '2026-10-01', end: '2026-11-01' }), today)).toBe(true);
     const old = { start: '2026-10-01', end: '2026-10-05' };

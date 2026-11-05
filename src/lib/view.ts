@@ -1,7 +1,11 @@
 import { SA_TZ, todayInSA, toMs } from './dates';
 import type { Event } from './events';
 
-export const WINDOW_END = '2026-12-31';
+/** The same calendar day one year after `today` (inclusive); 29 Feb clamps to 28 Feb. */
+export function windowEnd(today: string): string {
+  const [y, m, d] = today.split('-');
+  return `${Number(y) + 1}-${m}-${m === '02' && d === '29' ? '28' : d}`;
+}
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const fmt = (ms: number, tz: string, opts: Intl.DateTimeFormatOptions) =>
@@ -59,7 +63,8 @@ export function splitSections(events: Event[], today: string): { now: Event[]; u
   const day = (v: string, e: Event, isEnd: boolean) =>
     DATE_ONLY.test(v) ? v : todayInSA(new Date(toMs(v, e.timezone, isEnd)));
   const startDay = (e: Event) => day(e.start, e, false);
-  const inWindow = events.filter((e) => startDay(e) <= WINDOW_END && day(e.end, e, true) >= today);
+  const end = windowEnd(today);
+  const inWindow = events.filter((e) => startDay(e) <= end &&day(e.end, e, true) >= today);
   const byEnd = (a: Event, b: Event) => toMs(a.end, a.timezone, true) - toMs(b.end, b.timezone, true);
   return {
     now: zaFirst(inWindow.filter((e) => startDay(e) <= today).sort(byEnd)),

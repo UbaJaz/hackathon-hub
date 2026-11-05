@@ -53,13 +53,13 @@ const scraped = (o: Partial<Event>): Event => ({
 });
 
 describe('regression2: linkedin extractCandidate', () => {
-  it('assumes 2026 for a missing year even when the clock says 2027', async () => {
+  it('infers the year from the clock for a missing year (stage 18)', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2027-03-01T12:00:00Z'));
     vi.resetModules(); // re-evaluate module-level constants under the fake clock
     const fresh = await import('../scripts/linkedin/extract');
-    expect(fresh.extractCandidate('Durban Hackathon on 3 Dec')?.dates).toEqual(['2026-12-03']);
-    expect(extractCandidate('Durban Hackathon on 3 Dec')?.dates).toEqual(['2026-12-03']);
+    expect(fresh.extractCandidate('Durban Hackathon on 3 Dec')?.dates).toEqual(['2027-12-03']);
+    expect(extractCandidate('Durban Hackathon on 3 Dec')?.dates).toEqual(['2027-12-03']);
   });
 });
 

@@ -37,10 +37,10 @@ describe('review regressions (stage 1-7)', () => {
     const r = merge([v], [ev({ id: 'devpost-wits', url: 'https://wits.devpost.com/', title: 'Wits Hackathon 2026', start: '2026-11-14', end: '2026-11-16', verified: false })]);
     expect(r.events).toEqual([v]);
   });
-  it('K8 tab counts follow the search box and the 31 Dec window', () => {
+  it('K8 tab counts follow the search box and the rolling window', () => {
     render(<App today="2026-10-26" events={[
       ev({ id: 'a', title: 'Alpha Online' }), ev({ id: 'b', title: 'Beta Online' }),
-      ev({ id: 'late', title: 'Next Year', start: '2027-01-10', end: '2027-01-11' }),
+      ev({ id: 'late', title: 'Next Year', start: '2027-10-27', end: '2027-10-28' }),
     ]} />);
     expect(within(screen.getByRole('group', { name: 'Mode' })).getByRole('button', { name: 'Online in SA (2)' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'alpha' } });

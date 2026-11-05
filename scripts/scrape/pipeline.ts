@@ -1,6 +1,6 @@
 import { validateEvent } from '../../src/lib/events';
 import { todayInSA, toMs } from '../../src/lib/dates';
-import { WINDOW_END } from '../../src/lib/view';
+import { windowEnd } from '../../src/lib/view';
 import type { Event } from '../../src/lib/events';
 
 /** Lowercase host without www, no query/hash/trailing slash, so equal pages compare equal. */
@@ -52,9 +52,9 @@ export function normalise(e: Event): Event {
 /** Sources written by the scrapers (the hand-made seed uses other `source` strings). */
 export const SCRAPER_SOURCES = new Set(['devpost.com', 'luma', 'eventbrite', 'mlh', 'zindi', 'dev.events', 'sites']);
 
-/** Not over yet (SAST) and starting by 31 Dec 2026. */
+/** Not over yet (SAST) and starting by the rolling window end (one year after `today`). */
 export function inWindow(e: Event, today: string): boolean {
-  return startDay(e) <= WINDOW_END && todayInSA(new Date(toMs(e.end, e.timezone, true))) >= today;
+  return startDay(e) <= windowEnd(today) && todayInSA(new Date(toMs(e.end, e.timezone, true))) >= today;
 }
 
 /** Drops unverified scraper entries that have ended or fall outside the window. */

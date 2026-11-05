@@ -15,8 +15,6 @@ export interface Candidate {
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const MONTH_RE = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
-// shortcut: a missing year is assumed to be 2026 (the site's window), revisit after 2026
-const DEFAULT_YEAR = 2026;
 
 const EVENT_WORD = /\b(hackathon|datathon|codeathon|hack day|challenge|competition|olympiad)\b/i;
 const NAME_RE = /((?:[A-Z][\w&'.-]*\s+){0,5}(?:Hackathon|Datathon|Codeathon|Hack Day|Challenge|Competition|Olympiad)(?:\s+(?:20\d\d))?)/;
@@ -36,8 +34,15 @@ const monthIndex = (s: string) => MONTHS.indexOf(s.slice(0, 3).toLowerCase());
 // "may" the verb is not a month: only "May"/"MAY" counts.
 const monthOk = (s: string) => !/^may$/i.test(s) || /^[A-Z]/.test(s);
 
+/** Year for a date written without one: the earliest of year-1, year, year+1 that is at most 60 days before `today`. */
+function inferYear(m: number, d: number, today: string): number {
+  const cutoff = new Date(Date.parse(today) - 60 * 864e5).toISOString().slice(0, 10);
+  const y = Number(today.slice(0, 4));
+  return [y - 1, y, y + 1].find((c) => (iso(c, m, d) ?? '') >= cutoff) ?? y;
+}
+
 /** The last date range in the text (a list of 1-2 ISO dates), ignoring dates that follow deadline words. */
-function findDates(text: string): string[] {
+function findDates(text: string, today: string): string[] {
   const found: { at: number; dates: string[] }[] = [];
   const add = (at: number, ...ds: (string | null)[]) => {
     if (DEADLINE.test(text.slice(Math.max(0, at - 30), at))) return;
@@ -45,17 +50,20 @@ function findDates(text: string): string[] {
     if (dates.length) found.push({ at, dates });
   };
   // "14 November 2026", "14-16 Nov", "14th of November"
-  const dayFirst = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*[-–]\\s*(\\d{1,2})(?:st|nd|rd|th)?)?\\s+(?:of\\s+)?${MONTH_RE}\\b(?:,?\\s+(20\\d\\d))?`, 'gi');
+  // "30 Dec - 2 Jan" (month before the dash) is a range too
+  const dayFirst = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?:(?:\\s+${MONTH_RE})?\\s*[-–]\\s*(\\d{1,2})(?:st|nd|rd|th)?)?\\s+(?:of\\s+)?${MONTH_RE}\\b(?:,?\\s+(20\\d\\d))?`, 'gi');
   // "November 14, 2026", "Nov 14-16"
   const monthFirst = new RegExp(`\\b${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*[-–]\\s*(\\d{1,2})(?:st|nd|rd|th)?)?\\b(?:,?\\s+(20\\d\\d))?`, 'gi');
   for (const m of text.matchAll(dayFirst)) {
-    if (!monthOk(m[3])) continue;
-    const y = m[4] ? Number(m[4]) : DEFAULT_YEAR;
-    add(m.index!, ...[m[1], m[2]].map((d) => (d ? iso(y, monthIndex(m[3]), Number(d)) : null)));
+    if (!monthOk(m[4]) || (m[2] && !monthOk(m[2]))) continue;
+    const [m1, m2] = [m[2] ?? m[4], m[4]].map(monthIndex);
+    const wraps = m2 < m1; // '30 Dec - 2 Jan': the end is in the next year
+    const y1 = m[5] ? Number(m[5]) - (wraps ? 1 : 0) : inferYear(m1, Number(m[1]), today);
+    add(m.index!, iso(y1, m1, Number(m[1])), m[3] ? iso(y1 + (wraps ? 1 : 0), m2, Number(m[3])) : null);
   }
   for (const m of text.matchAll(monthFirst)) {
     if (!monthOk(m[1])) continue;
-    const y = m[4] ? Number(m[4]) : DEFAULT_YEAR;
+    const y = m[4] ? Number(m[4]) : inferYear(monthIndex(m[1]), Number(m[2]), today);
     add(m.index!, ...[m[2], m[3]].map((d) => (d ? iso(y, monthIndex(m[1]), Number(d)) : null)));
   }
   // "2026-11-14", "2026/11/14"
@@ -113,7 +121,7 @@ function findPlaces(text: string) {
 export function extractCandidate(text: string, today: string = todayInSA()): Candidate | null {
   if (!EVENT_WORD.test(text)) return null;
   const name = text.match(NAME_RE)?.[1].trim() ?? null;
-  const dates = findDates(text);
+  const dates = findDates(text, today);
   const past = PAST.test(text) || (dates.length > 0 && dates[dates.length - 1] < today);
   return { name, dates, ...findPlaces(text), ...(past ? { past: true as const } : {}) };
 }

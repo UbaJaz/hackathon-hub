@@ -5,7 +5,7 @@ import { devpost } from './devpost';
 import { eventbrite, luma } from './jsonld';
 import { devEvents, mlh, sites, zindi } from './more';
 import { toMs, todayInSA } from '../../src/lib/dates';
-import { WINDOW_END } from '../../src/lib/view';
+import { windowEnd } from '../../src/lib/view';
 import { dedupe, inWindow, merge, normalise, normaliseTags, prune } from './pipeline';
 import type { Source } from './types';
 
@@ -36,7 +36,7 @@ for (const s of SOURCES) {
 
 const today = todayInSA();
 const current = scraped.filter((e) => inWindow(e, today));
-console.log(`window: ${scraped.length - current.length} scraped events ended or start after ${WINDOW_END}`);
+console.log(`window: ${scraped.length - current.length} scraped events ended or start after ${windowEnd(todayInSA())}`);
 const existing = prune(file.events, today).map((e) => ({ ...e, tags: normaliseTags(e.tags) }));
 console.log(`prune: ${file.events.length - existing.length} stale scraped entries removed`);
 

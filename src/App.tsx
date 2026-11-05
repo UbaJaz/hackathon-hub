@@ -132,7 +132,7 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
   return (
     <main>
       <h1>Hackathon Hub South Africa</h1>
-      <p className="meta">Hackathons and competitions until 31 Dec 2026. Times in SAST.</p>
+      <p className="meta">Hackathons and competitions for the next 12 months. Times in SAST.</p>
       <div className="tabs" role="group" aria-label="Mode">
         {TABS.map((t) => (
           <button key={t.id} type="button" aria-pressed={prefs.tab === t.id} onClick={() => update({ tab: t.id })}>
