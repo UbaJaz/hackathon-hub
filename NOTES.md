@@ -316,3 +316,21 @@ merge: 3 added, 4 updated, 23 duplicates skipped, 77 total
 - Eventbrite kept 2 this time.
 
 Housekeeping: `scripts/probe.ts` is an untracked scratch file I could not delete (rm was denied); it is an empty module, delete it. Date-only MLH values are ISO datetimes with Z (midnight UTC), shown in SAST.
+
+## 2026-11-05 - Stage 18: rolling 12-month window
+
+Built:
+- `src/lib/view.ts`: `WINDOW_END` is gone; `windowEnd(today)` returns the same day one year later (29 Feb -> 28 Feb). `splitSections`, `inWindow` (pipeline.ts) and the scrape log line use it. `grep WINDOW_END src scripts` is empty.
+- Header now reads "Hackathons and competitions for the next 12 months. Times in SAST."; README line 3 and the scrape paragraph no longer name 31 Dec 2026.
+- `scripts/linkedin/extract.ts`: `DEFAULT_YEAR` deleted. A year-less date takes the earliest of year(today)-1, year(today), year(today)+1 that is no more than 60 days before `today`. A range uses the first day's year. A range whose end month is earlier ('30 Dec - 2 Jan') ends in the next year, which needed the day-first regex to accept "30 Dec - 2 Jan" (month before the dash). A written year is kept. `past` works from the inferred date.
+- New `src/lib/window.test.ts` (jsdom; 9 tests) covers everything listed in the plan, including the 22:30Z Dec->Jan SAST rollover with fake timers restored in `afterEach`.
+
+Assertions deliberately changed:
+- `src/regression.test.tsx` K8: title says "rolling window"; 'Next Year' event now 2027-10-27 to 2027-10-28. K9, K3a, K3b, K3c untouched.
+- `src/App.test.tsx`: the split test is renamed "...after the rolling window end"; the 'Too Far' event moved to 2027-11-15/16 (today 2026-10-26, so the window ends 2027-10-26); header assertion is `/for the next 12 months/`.
+- **Not in the plan's allowed list:** `src/regression2.test.tsx` "assumes 2026 for a missing year even when the clock says 2027" asserted exactly the shortcut this stage removes (3 Dec seen on 2027-03-01 must now be 2027-12-03). I renamed it ("infers the year from the clock...") and changed both expected values to `2027-12-03`. Please check you agree.
+- `tests/scrape.test.ts` window test: its out-of-window event moved from 2027-01-02 to 2027-11-02 (today 2026-11-01), same intent.
+
+Tests: 214 pass (`npm test`), `npm run build` passes. `scripts/scrape/index.ts` is not type-checked by tsc or imported by tests, so its import change was checked by grep only.
+
+**Owner must run `npm run scrape` after this lands.** Earlier scrapes dropped scraped events starting after 31 Dec 2026, and those don't come back unless a scrape fetches them again.
