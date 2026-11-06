@@ -334,3 +334,18 @@ Assertions deliberately changed:
 Tests: 214 pass (`npm test`), `npm run build` passes. `scripts/scrape/index.ts` is not type-checked by tsc or imported by tests, so its import change was checked by grep only.
 
 **Owner must run `npm run scrape` after this lands.** Earlier scrapes dropped scraped events starting after 31 Dec 2026, and those don't come back unless a scrape fetches them again.
+
+## 2026-11-06 - Stage 19: WhatsApp sharing, link previews and click counts
+
+Built:
+- (a) `vite.og.ts` (`ogTags`, `ogPlugin`), wired into `vite.config.ts` with `VITE_SITE_URL` from `loadEnv`. `transformIndexHtml` inserts `og:url`, `og:image` (`<url>/og.png`), width 1200, height 630 only when the url is https; otherwise nothing is added and no `%VITE_` text can appear. The build warns when the url is unset/not https and when `public/og.png` is missing. `index.html` now has `twitter:card` `summary_large_image`. **The owner must make `public/og.png` (1200x630).** The plugin lives in its own file so `tests/og.test.ts` can import it without the whole config.
+- (b) `EventCard`: 'Share on WhatsApp' link (name 'Share <title> on WhatsApp', `_blank`, `rel=noopener`) to `https://wa.me/?text=` + `encodeURIComponent('<title> (<range>) <url>')`, plus '\nMore SA hackathons: <site>' when `VITE_SITE_URL` is https.
+- (c) Event link `rel` is `noopener` only. The `pages.tsx` issue link keeps `noopener noreferrer`.
+- (d) `src/lib/track.ts`: `track(path, event=false)` (try/catch, no-op without GoatCounter), `loadGoatCounter()` (called first in `main.tsx`: sets `window.goatcounter = {no_onload: true}`, then appends the script only for `^https://[a-z0-9-]+\.goatcounter\.com$`), `goatcounterUrl()`, `siteUrl()`. `Root.tsx` tracks `/#/<route>` on load and each hashchange. Event link click: `click-za-<id>` (country ZA) or `click-<id>`; share click `share-<id>`; all with `event=true`, never preventDefault.
+- (e) About shows the GoatCounter line only when `goatcounterUrl()` is set. README documents both env vars.
+
+Tests: 232 pass (`npm test`), `npm run build` passes (warns about missing env vars and og.png, as intended). New: `tests/og.test.ts`, `src/stage19.test.tsx`.
+
+Assertion changes: none. `grep noreferrer` found only the two source links (EventCard, pages.tsx) and no test asserting it; `App.test.tsx` only checks the event link's rel contains `noopener`, which still holds. K3a/K3b/K3c untouched; regression tests unchanged.
+
+Notes: env is read with literal `import.meta.env.X` inside functions (the cast style used in `submit.ts` is not visible to `vi.stubEnv`). The og plugin also runs under `vite dev`, so the warnings show there too. The share link text uses the event's own `formatRange`. Not eyeballed in a browser; GoatCounter was not loaded against the real service.
