@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import App from './App';
 import { creditedSources, lastUpdated } from './lib/events';
+import { track } from './lib/track';
 import { About, Submit } from './pages';
 
 const updated = lastUpdated();
@@ -16,6 +17,10 @@ export default function Root() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  // The only place page views are counted: on load and on each hash change.
+  useEffect(() => {
+    track(`/${hash || '#/'}`);
+  }, [hash]);
   const Page = (PAGES as Record<string, typeof Submit | undefined>)[hash];
   const title = Page === Submit ? 'Submit a hackathon' : Page === About ? 'About' : '';
   useEffect(() => {

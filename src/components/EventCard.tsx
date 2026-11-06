@@ -1,5 +1,12 @@
 import type { Event } from '../lib/events';
+import { siteUrl, track } from '../lib/track';
 import { formatRange, locationText } from '../lib/view';
+
+export function shareUrl(e: Event): string {
+  const site = siteUrl();
+  const text = `${e.title} (${formatRange(e)}) ${e.url}` + (site ? `\nMore SA hackathons: ${site}` : '');
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
 
 export default function EventCard({ event: e }: { event: Event }) {
   return (
@@ -20,8 +27,24 @@ export default function EventCard({ event: e }: { event: Event }) {
           <li key={t}>{t}</li>
         ))}
       </ul>
-      <a href={e.url} target="_blank" rel="noopener noreferrer" aria-label={`View event ${e.title}`}>
+      {/* noopener only: organisers should see the hub as the referrer */}
+      <a
+        href={e.url}
+        target="_blank"
+        rel="noopener"
+        aria-label={`View event ${e.title}`}
+        onClick={() => track(e.country === 'ZA' ? `click-za-${e.id}` : `click-${e.id}`, true)}
+      >
         View event ↗
+      </a>{' '}
+      <a
+        href={shareUrl(e)}
+        target="_blank"
+        rel="noopener"
+        aria-label={`Share ${e.title} on WhatsApp`}
+        onClick={() => track(`share-${e.id}`, true)}
+      >
+        Share on WhatsApp
       </a>
     </li>
   );

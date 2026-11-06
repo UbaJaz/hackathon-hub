@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { goatcounterUrl } from './lib/track';
 import { EMPTY_FORM, NOTES_MAX, SUBMIT_EMAIL, SUBMIT_REPO, bodyText, checkForm, submitLinks, type SubmitForm } from './lib/submit';
 
 export function About() {
@@ -19,6 +20,9 @@ export function About() {
         Running a hackathon or competition? It is free to be listed. Use the <a href="#/submit">Submit a hackathon</a>{' '}
         form and we will check it and add it.
       </p>
+      {goatcounterUrl() && (
+        <p className="meta">We count page views and link clicks without cookies or personal information (GoatCounter).</p>
+      )}
     </main>
   );
 }

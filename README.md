@@ -86,7 +86,9 @@ Add an object to `data/events.json` (keep `verified: true` only if you checked i
 1. Push the repo to GitHub (you do this yourself).
 2. On vercel.com choose "Add New Project", import the repo. Vercel detects Vite: build command `npm run build`, output directory `dist`.
 3. Under Environment Variables set `VITE_SUBMIT_EMAIL` (where submissions are emailed) and `VITE_SUBMIT_REPO` (`owner/repo`, for the GitHub issue link). Without them the Submit page shows no links.
-4. Deploy. After you know the URL, add `og:url` and an `og:image` to `index.html`.
+4. Also set `VITE_SITE_URL` (your https URL, e.g. `https://hackathons.example.co.za`). It adds `og:url` and `og:image` (`<VITE_SITE_URL>/og.png`) to the page for link previews, and a "More SA hackathons" line to WhatsApp shares. Put a 1200x630 `og.png` in `public/`; the build warns if either is missing. Without a https URL those tags are left out.
+5. Optional: `VITE_GOATCOUNTER_URL` (e.g. `https://yourname.goatcounter.com`, exactly that shape) turns on GoatCounter, which counts page views and event/share link clicks without cookies or personal data, and adds a line about it to the About page. Create the free site at goatcounter.com first. Without it nothing is loaded or counted.
+6. Deploy.
 
 To refresh the data: run `npm run scrape` locally, commit `data/events.json`, push; Vercel rebuilds. The site drops ended events by the visitor's date, so it stays tidy between rebuilds.
 
