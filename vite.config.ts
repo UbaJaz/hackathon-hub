@@ -1,6 +1,9 @@
 /// <reference types="vitest" />
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+// @ts-ignore no @types/node in this project
+import { existsSync } from 'node:fs';
+import { ogPlugin } from './vite.og';
 
 // Without either target the Submit page shows "Submissions are not open yet"; say so at build time.
 const warnNoSubmitTarget = (mode: string): Plugin => ({
@@ -13,6 +16,10 @@ const warnNoSubmitTarget = (mode: string): Plugin => ({
 });
 
 export default defineConfig(({ mode, command }) => ({
-  plugins: [react(), ...(command === 'build' ? [warnNoSubmitTarget(mode)] : [])],
+  plugins: [
+    react(),
+    ...(command === 'build' ? [warnNoSubmitTarget(mode)] : []),
+    ogPlugin(loadEnv(mode, '.', 'VITE_').VITE_SITE_URL ?? '', existsSync('public/og.png')),
+  ],
   test: { include: ['tests/**/*.test.ts', 'src/**/*.test.{ts,tsx}'] },
 }));
