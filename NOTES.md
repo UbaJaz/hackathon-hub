@@ -349,3 +349,21 @@ Tests: 232 pass (`npm test`), `npm run build` passes (warns about missing env va
 Assertion changes: none. `grep noreferrer` found only the two source links (EventCard, pages.tsx) and no test asserting it; `App.test.tsx` only checks the event link's rel contains `noopener`, which still holds. K3a/K3b/K3c untouched; regression tests unchanged.
 
 Notes: env is read with literal `import.meta.env.X` inside functions (the cast style used in `submit.ts` is not visible to `vi.stubEnv`). The og plugin also runs under `vite dev`, so the warnings show there too. The share link text uses the event's own `formatRange`. Not eyeballed in a browser; GoatCounter was not loaded against the real service.
+
+## 2026-11-06 - Stage 20: registration deadlines and add-to-calendar
+
+Built:
+- (a) `registration_closes?: string | null` on `Event`. `validateEvent` accepts null/absent, otherwise needs `YYYY-MM-DD` only (a datetime fails), a real date (`isIsoDate`), and not after the event's end day in SAST (equal is fine). Bad value gives the usual `invalid event <id>: bad registration_closes` warning. Data files untouched.
+- (b) `EventCard` takes a required `today` prop (Hub passes it via `Section`; no clock read in the card). Shows 'Registration closes <formatDate>', 'Closing soon' from today to today+7 inclusive, 'Registration closed' when the date is before today. Nothing when absent/null. Past-event cards never show up anyway, because ended events are filtered out earlier.
+- (c) `src/lib/calendar.ts` `googleCalendarUrl(e, today)`. Reminder (label 'Remind me to register', all-day on the deadline, title `Register: <title>`) when `registration_closes >= today`, else 'Add to calendar' for the event. Date-only dates are all-day with an exclusive end (31 Dec -> `20270101`); datetimes are UTC `YYYYMMDDTHHMMSSZ` via `toMs` in the event timezone. Location 'Online' for online events, else venue, city, province, country joined. Link opens in a new tab with `rel="noopener"`. No .ics.
+- (d) Submit form field 'Registration closes (optional)' (blank -> null in `submissionJson`; the form rejects an invalid date or one after the end date). Review CLI: `Draft`, the prompt list and `buildEvent` carry it, `-` clears it, a LinkedIn candidate and a submission both prefill it. `extractCandidate` returns `registration_closes`: the last date written after a deadline word, using the stage 18 year rule; the event dates are unchanged.
+- (e) `src/stage20.test.tsx` (validation, badges, calendar URLs, Submit, extractor incl. 'Applications close 30 September ... 14-15 November' on 2026-09-01) plus a draft prefill test in `tests/review.test.ts`.
+
+Tests: 252 pass (`npm test`), `npm run build` passes (tsc clean).
+
+Assertion changes:
+- `tests/review.test.ts` CLI accept test: the piped stdin gets one more blank line because there is one more prompted field (registration_closes), and it now checks the field survives accept. Same intent.
+- `src/stage19.test.tsx`: the card helper passes `today` (new required prop). No assertion changed.
+- `src/regression.test.tsx`, `src/regression2.test.tsx`, K3a/K3b/K3c: untouched.
+
+Notes: the extractor stores the deadline only when the date is in a deadline context, so a post with a deadline but no event date still returns `registration_closes` with empty `dates`. A deadline after the (inferred) event end is caught by the review CLI's `validateEvent`, not the extractor. Not eyeballed in a browser; the Google Calendar link format was not opened against the live service.
