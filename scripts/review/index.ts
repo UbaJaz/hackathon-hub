@@ -12,7 +12,7 @@ const QUEUES = [
   { file: 'data/review/linkedin.json', key: 'candidates', from: 'linkedin' as const },
   { file: 'data/review/submissions.json', key: 'submissions', from: 'submission' as const },
 ];
-const FIELDS = ['title', 'organiser', 'kind', 'mode', 'country', 'province', 'city', 'venue', 'start', 'end', 'url', 'prize', 'notes'];
+const FIELDS = ['title', 'organiser', 'kind', 'mode', 'country', 'province', 'city', 'venue', 'start', 'end', 'registration_closes', 'url', 'prize', 'notes'];
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 // Read lines through the async iterator, not rl.question: piped input arrives in one chunk and question() drops lines.

@@ -6,7 +6,7 @@ import { nearMe, onlineSouthAfrica, onlineWorldwide } from './lib/modes';
 import { NO_FILTERS, allTags, filterEvents, splitSections } from './lib/view';
 import './App.css';
 
-function Section({ title, events }: { title: string; events: Event[] }) {
+function Section({ title, events, today }: { title: string; events: Event[]; today: string }) {
   return (
     <section>
       <h2>
@@ -15,7 +15,7 @@ function Section({ title, events }: { title: string; events: Event[] }) {
       {events.length ? (
         <ul className="grid">
           {events.map((e) => (
-            <EventCard key={e.id} event={e} />
+            <EventCard key={e.id} event={e} today={today} />
           ))}
         </ul>
       ) : (
@@ -234,8 +234,8 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
       </p>
       {total > 0 && (
         <>
-          <Section title="Happening now" events={now} />
-          <Section title="Upcoming" events={upcoming} />
+          <Section title="Happening now" events={now} today={today} />
+          <Section title="Upcoming" events={upcoming} today={today} />
         </>
       )}
     </main>

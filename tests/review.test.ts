@@ -39,6 +39,16 @@ describe('review conversion', () => {
     expect(buildEvent({ ...d, country: 'za' }).country).toBe('ZA');
   });
 
+  it('prefills registration_closes from a LinkedIn candidate and a submission; `-` clears it', () => {
+    const c = extractCandidate('Wits Hackathon, Johannesburg. Applications close 30 September ... 14-15 November', '2026-09-01')!;
+    const d = draftFrom({ ...c, link: 'https://www.linkedin.com/feed/update/urn:li:activity:2/' }, 'linkedin');
+    expect(d.registration_closes).toBe('2026-09-30');
+    expect(buildEvent({ ...d, title: 'Wits Hackathon' }).registration_closes).toBe('2026-09-30');
+    expect(buildEvent({ ...d, title: 'Wits Hackathon', registration_closes: answer('-', d.registration_closes) }).registration_closes).toBeNull();
+    const s = draftFrom({ title: 'T', organiser: 'o', kind: 'hackathon', mode: 'online', start: '2026-12-01', end: '2026-12-02', registration_closes: '2026-11-20', url: 'https://t.example' }, 'submission');
+    expect(s.registration_closes).toBe('2026-11-20');
+  });
+
   it('guesses competition for challenge names', () => {
     expect(draftFrom({ name: 'Data Science Challenge', dates: [], southAfrica: true }, 'linkedin').kind).toBe('competition');
   });
@@ -89,15 +99,15 @@ describe('review conversion', () => {
       writeFileSync(join(dir, 'data', 'events.json'), '{\n  "_note": "t",\n  "updated": "2020-01-01",\n  "events": [\n  ]\n}\n');
       mkdirSync(join(dir, 'data', 'review'), { recursive: true });
       writeFileSync(join(dir, 'data', 'review', 'submissions.json'), JSON.stringify({
-        submissions: [{ title: 'Durban Code Day', organiser: 'DUT', kind: 'hackathon', mode: 'in-person', country: 'za', province: 'Gauteng', city: 'Durban', start: '2036-12-03', end: '2036-12-04', url: 'https://dut.example/code' }],
+        submissions: [{ title: 'Durban Code Day', organiser: 'DUT', kind: 'hackathon', mode: 'in-person', country: 'za', province: 'Gauteng', city: 'Durban', start: '2036-12-03', end: '2036-12-04', registration_closes: '2036-12-01', url: 'https://dut.example/code' }],
       }));
-      // linkedin.json is created empty; fields: title organiser kind mode country province(-) city venue start end url prize notes
-      const input = `a\n\n\n\n\n\n-\n${'\n'.repeat(7)}`;
+      // linkedin.json is created empty; fields: title organiser kind mode country province(-) city venue start end registration_closes url prize notes
+      const input = `a\n\n\n\n\n\n-\n${'\n'.repeat(8)}`;
       const r = spawnSync(proc.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), resolve('scripts/review/index.ts')], { cwd: dir, input, encoding: 'utf8', timeout: 60000 });
       expect(r.status, r.stderr + r.stdout).toBe(0);
       const doc = JSON.parse(readFileSync(join(dir, 'data', 'events.json'), 'utf8'));
       expect(doc.events).toHaveLength(1);
-      expect(doc.events[0]).toMatchObject({ title: 'Durban Code Day', verified: true, country: 'ZA', province: null, city: 'Durban' });
+      expect(doc.events[0]).toMatchObject({ title: 'Durban Code Day', verified: true, country: 'ZA', province: null, city: 'Durban', registration_closes: '2036-12-01' });
       expect(doc.updated).not.toBe('2020-01-01');
       expect(JSON.parse(readFileSync(join(dir, 'data', 'review', 'submissions.json'), 'utf8')).submissions[0].status).toBe('accepted');
       expect(existsSync(join(dir, 'data', 'review', 'linkedin.json'))).toBe(true);

@@ -22,7 +22,7 @@ const ev = (o: Partial<Event> = {}): Event => ({
   start: '2026-11-14', end: '2026-11-15', url: 'https://uct.ac.za/hack', tags: [], source: 's', verified: true,
   dates_estimated: false, ...o,
 });
-const card = (e: Event) => render(<ul><EventCard event={e} /></ul>);
+const card = (e: Event) => render(<ul><EventCard event={e} today="2026-11-04" /></ul>);
 const shareText = (a: HTMLElement) => decodeURIComponent(a.getAttribute('href')!.replace('https://wa.me/?text=', ''));
 
 describe('WhatsApp share link', () => {

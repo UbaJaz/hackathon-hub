@@ -20,7 +20,7 @@ const COMPETITION = /\b(competition|challenge|olympiad)\b/i;
 export function draftFrom(q: Queued, from: 'linkedin' | 'submission'): Draft {
   if (from === 'submission') {
     const d: Draft = {};
-    for (const k of ['title', 'organiser', 'kind', 'mode', 'country', 'province', 'city', 'venue', 'start', 'end', 'url', 'prize', 'notes'])
+    for (const k of ['title', 'organiser', 'kind', 'mode', 'country', 'province', 'city', 'venue', 'start', 'end', 'registration_closes', 'url', 'prize', 'notes'])
       d[k] = str(q[k]);
     d.source = 'submission';
     return d;
@@ -38,6 +38,7 @@ export function draftFrom(q: Queued, from: 'linkedin' | 'submission'): Draft {
     city: str(q.city),
     start: dates[0] ?? '',
     end: dates[dates.length - 1] ?? '',
+    registration_closes: str(q.registration_closes),
     url: str(q.link),
     source: 'linkedin',
   };
@@ -60,6 +61,7 @@ export function buildEvent(d: Draft): Event {
     venue: opt('venue'),
     start: d.start?.trim(),
     end: d.end?.trim(),
+    registration_closes: opt('registration_closes') ?? null,
     url: d.url?.trim(),
     tags: [],
     prize: opt('prize'),

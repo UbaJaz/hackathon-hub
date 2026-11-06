@@ -24,6 +24,7 @@ export interface Event {
   audience?: string[];
   prize?: string;
   notes?: string;
+  registration_closes?: string | null; // ISO date (YYYY-MM-DD), on or before the event's end day
   source: string;
   verified: boolean;
   dates_estimated: boolean;
@@ -71,6 +72,12 @@ export function validateEvent(raw: unknown): Event {
   if (!isDate(e.end)) fail('end');
   const tz = e.timezone as string | undefined;
   if (toMs(e.end as string, tz, true) < toMs(e.start as string, tz)) fail('end (before start)');
+  if (e.registration_closes != null) {
+    const rc = e.registration_closes;
+    // date-only and not after the event's end day in SAST (same rule the sections use)
+    if (!isStr(rc) || !/^\d{4}-\d{2}-\d{2}$/.test(rc) || !isIsoDate(rc)) fail('registration_closes');
+    if ((rc as string) > todayInSA(new Date(toMs(e.end as string, tz, true)))) fail('registration_closes');
+  }
   if (!isWebUrl(e.url as string)) fail('url');
   if (!isStrArray(e.tags)) fail('tags');
   if (e.audience !== undefined && !isStrArray(e.audience)) fail('audience');

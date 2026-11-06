@@ -1,6 +1,8 @@
+import { googleCalendarUrl } from '../lib/calendar';
+import { addDays } from '../lib/dates';
 import type { Event } from '../lib/events';
 import { siteUrl, track } from '../lib/track';
-import { formatRange, locationText } from '../lib/view';
+import { formatDate, formatRange, locationText } from '../lib/view';
 
 export function shareUrl(e: Event): string {
   const site = siteUrl();
@@ -8,7 +10,16 @@ export function shareUrl(e: Event): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
-export default function EventCard({ event: e }: { event: Event }) {
+/** 'closing' from today to 7 days ahead inclusive, 'closed' when the date has passed (the event is still on). */
+function registrationState(rc: string | null | undefined, today: string): 'closing' | 'closed' | null {
+  if (!rc) return null;
+  if (rc < today) return 'closed';
+  return rc <= addDays(today, 7) ? 'closing' : null;
+}
+
+export default function EventCard({ event: e, today }: { event: Event; today: string }) {
+  const reg = registrationState(e.registration_closes, today);
+  const cal = googleCalendarUrl(e, today);
   return (
     <li className="card">
       <div className="badges">
@@ -16,10 +27,13 @@ export default function EventCard({ event: e }: { event: Event }) {
         <span className="badge mode">{e.mode}</span>
         {!e.verified && <span className="badge warn">unverified</span>}
         {e.dates_estimated && <span className="badge warn">dates estimated</span>}
+        {reg === 'closing' && <span className="badge warn">Closing soon</span>}
+        {reg === 'closed' && <span className="badge warn">Registration closed</span>}
       </div>
       <h3>{e.title}</h3>
       <p className="meta">{e.organiser}</p>
       <p>{formatRange(e)}</p>
+      {e.registration_closes && <p>Registration closes {formatDate(e.registration_closes)}</p>}
       <p>{locationText(e)}</p>
       {e.prize && <p className="prize">Prize: {e.prize}</p>}
       <ul className="tags" aria-label="Tags">
@@ -45,6 +59,9 @@ export default function EventCard({ event: e }: { event: Event }) {
         onClick={() => track(`share-${e.id}`, true)}
       >
         Share on WhatsApp
+      </a>{' '}
+      <a href={cal.href} target="_blank" rel="noopener">
+        {cal.label}
       </a>
     </li>
   );

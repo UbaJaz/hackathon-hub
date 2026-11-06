@@ -9,6 +9,8 @@ export interface Candidate {
   province: string | null;
   /** True when the text mentions South Africa or a known SA place. */
   southAfrica: boolean;
+  /** The last date written after a deadline word ("applications close 30 September"), if any. */
+  registration_closes?: string;
   /** Set (true) when the post looks like a result ("we won", "congratulations") or its dates are over. */
   past?: true;
 }
@@ -42,12 +44,13 @@ function inferYear(m: number, d: number, today: string): number {
 }
 
 /** The last date range in the text (a list of 1-2 ISO dates), ignoring dates that follow deadline words. */
-function findDates(text: string, today: string): string[] {
+function findDates(text: string, today: string): { dates: string[]; closes?: string } {
   const found: { at: number; dates: string[] }[] = [];
+  const deadlines: { at: number; dates: string[] }[] = [];
   const add = (at: number, ...ds: (string | null)[]) => {
-    if (DEADLINE.test(text.slice(Math.max(0, at - 30), at))) return;
     const dates = ds.filter((d): d is string => !!d);
-    if (dates.length) found.push({ at, dates });
+    if (!dates.length) return;
+    (DEADLINE.test(text.slice(Math.max(0, at - 30), at)) ? deadlines : found).push({ at, dates });
   };
   // "14 November 2026", "14-16 Nov", "14th of November"
   // "30 Dec - 2 Jan" (month before the dash) is a range too
@@ -71,7 +74,8 @@ function findDates(text: string, today: string): string[] {
   // "14/11/2026" (day first)
   for (const m of text.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(20\d\d)\b/g)) add(m.index!, iso(+m[3], +m[2] - 1, +m[1]));
   const last = found.sort((a, b) => a.at - b.at).pop();
-  return last ? [...new Set(last.dates)] : [];
+  const closes = deadlines.sort((a, b) => a.at - b.at).pop()?.dates.at(-1);
+  return { dates: last ? [...new Set(last.dates)] : [], ...(closes ? { closes } : {}) };
 }
 
 /** Province from a full name, or a code ('GP') only as ", GP" right after a known SA city ('Durban, KZN'). */
@@ -121,7 +125,7 @@ function findPlaces(text: string) {
 export function extractCandidate(text: string, today: string = todayInSA()): Candidate | null {
   if (!EVENT_WORD.test(text)) return null;
   const name = text.match(NAME_RE)?.[1].trim() ?? null;
-  const dates = findDates(text, today);
+  const { dates, closes } = findDates(text, today);
   const past = PAST.test(text) || (dates.length > 0 && dates[dates.length - 1] < today);
-  return { name, dates, ...findPlaces(text), ...(past ? { past: true as const } : {}) };
+  return { name, dates, ...(closes ? { registration_closes: closes } : {}), ...findPlaces(text), ...(past ? { past: true as const } : {}) };
 }

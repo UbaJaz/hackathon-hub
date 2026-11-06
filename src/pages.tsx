@@ -37,6 +37,7 @@ const FIELDS: { key: keyof SubmitForm; label: string; type?: string; options?: s
   { key: 'city', label: 'City' },
   { key: 'start', label: 'Start date', type: 'date', required: true },
   { key: 'end', label: 'End date', type: 'date', required: true },
+  { key: 'registration_closes', label: 'Registration closes (optional)', type: 'date' },
   { key: 'url', label: 'Link to the event page', type: 'url', required: true },
   { key: 'prize', label: 'Prize (optional)' },
   { key: 'contact', label: 'Your email (optional)', type: 'email' },

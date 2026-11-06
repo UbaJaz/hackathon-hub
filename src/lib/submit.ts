@@ -10,6 +10,7 @@ export interface SubmitForm {
   city: string;
   start: string;
   end: string;
+  registration_closes: string;
   url: string;
   prize: string;
   notes: string;
@@ -18,7 +19,7 @@ export interface SubmitForm {
 
 export const EMPTY_FORM: SubmitForm = {
   title: '', organiser: '', kind: 'hackathon', mode: 'in-person', country: 'ZA', province: '', city: '',
-  start: '', end: '', url: '', prize: '', notes: '', contact: '',
+  start: '', end: '', registration_closes: '', url: '', prize: '', notes: '', contact: '',
 };
 
 export const NOTES_MAX = 500;
@@ -43,7 +44,10 @@ export function checkForm(f: SubmitForm): Partial<Record<keyof SubmitForm, strin
   if (!isIsoDate(f.start)) errors.start = 'Pick a start date';
   if (!isIsoDate(f.end)) errors.end = 'Pick an end date';
   else if (!errors.start && toMs(f.end, undefined, true) < toMs(f.start)) errors.end = 'End date is before the start date';
-  if (f.country && !/^[A-Za-z]{2}$/.test(f.country.trim())) errors.country = 'Use a 2-letter country code, e.g. ZA';
+  const rc = f.registration_closes.trim();
+  if (rc && !isIsoDate(rc)) errors.registration_closes = 'Pick a valid date';
+  else if (rc && !errors.end && rc > f.end) errors.registration_closes = 'Registration cannot close after the event ends';
+  if (f.country &&!/^[A-Za-z]{2}$/.test(f.country.trim())) errors.country = 'Use a 2-letter country code, e.g. ZA';
   if (f.notes.length > NOTES_MAX) errors.notes = `Keep this under ${NOTES_MAX} characters`;
   return errors;
 }
@@ -53,6 +57,7 @@ export function submissionJson(f: SubmitForm): string {
   const { contact: _contact, ...fields } = f;
   const out: Record<string, string | null> = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.trim()]));
   out.country = out.country ? out.country.toUpperCase() : null; // blank = open worldwide
+  out.registration_closes = out.registration_closes || null;
   return JSON.stringify(out);
 }
 
