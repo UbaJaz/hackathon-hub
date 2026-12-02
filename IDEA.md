@@ -20,3 +20,13 @@ A website listing hackathons and AI/CS/engineering competitions running from now
 
 ## Later (not in the MVP)
 Organisers post directly (e.g. Apart Research), community features, non-STEM competitions, hosting our own hackathons.
+
+## Phase 3 (2 Dec 2026): Cape Town tech and science events for students
+Hackathons in South Africa are too rare to fill a site: after all the scrapers, only about 5 SA hackathons were found, and all came from the hand-researched seed. Students (and the owner) miss many other events: weekly founder meetups like Lean Startup (online, Wednesdays), Africa Tech Fest, Coolest Projects, science centre open days, Playtopia, GeekFest. The fix is one place with all of them, curated by hand, one event at a time.
+
+- Where: Cape Town first. Other cities later, once people use it.
+- Theme: tech and science (hackathons, competitions, meetups, talks, workshops, open days, expos, conferences, community groups).
+- Who: university students are the main audience (the owner is one, so it is his own problem). High school and professional events are included too, tagged by audience.
+- Supply: the owner adds events as he finds them, with a quick add command; organiser submissions and the scrapers are extras.
+- Reach: a weekly "This week in Cape Town tech & science" message for WhatsApp groups. Later: people subscribe and get the events on WhatsApp directly.
+- Later still: the owner hosts his own events.
