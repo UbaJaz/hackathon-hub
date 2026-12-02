@@ -17,10 +17,15 @@ export const siteUrl = () => {
   return /^https:\/\/[^\s/]+/.test(u) ? u : '';
 };
 
+// Counts made while count.js is still loading (e.g. the first page view); flushed when it loads.
+let pending: { path: string; event: boolean }[] | null = null;
+
 /** Count a page view or click with GoatCounter. Never throws; does nothing when GoatCounter is absent. */
 export function track(path: string, event = false): void {
   try {
-    window.goatcounter?.count?.({ path, event });
+    const count = window.goatcounter?.count;
+    if (count) count({ path, event });
+    else pending?.push({ path, event });
   } catch {
     // analytics must never break the page
   }
@@ -35,5 +40,11 @@ export function loadGoatCounter(): void {
   s.async = true;
   s.src = 'https://gc.zgo.at/count.js';
   s.dataset.goatcounter = `${url}/count`;
+  pending = [];
+  s.onload = () => {
+    const queued = pending ?? [];
+    pending = null;
+    queued.forEach((q) => track(q.path, q.event));
+  };
   document.head.appendChild(s);
 }

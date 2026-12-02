@@ -120,6 +120,18 @@ describe('loadGoatCounter', () => {
     expect(s.async).toBe(true);
     expect(s.dataset.goatcounter).toBe('https://hub-za.goatcounter.com/count');
   });
+
+  it('counts views made before count.js loads (the landing page) once it loads', () => {
+    vi.stubEnv('VITE_GOATCOUNTER_URL', 'https://hub-za.goatcounter.com');
+    loadGoatCounter();
+    track('/#/');
+    const count = vi.fn();
+    window.goatcounter!.count = count;
+    document.querySelector('script')!.dispatchEvent(new Event('load'));
+    expect(count).toHaveBeenCalledWith({ path: '/#/', event: false });
+    track('/#/about');
+    expect(count).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('About analytics line', () => {
