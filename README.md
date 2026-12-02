@@ -1,8 +1,10 @@
-# Hackathon Hub (South Africa)
+# Hackathon Hub (Cape Town tech and science events)
 
 A static website listing hackathons and AI/CS/engineering competitions for the next 12 months for South African students, South African events first. Three modes: **Near me** (province, city, radius), **Online in SA**, and **Online worldwide** (only events whose live hours fit 08:00-22:00 SAST). There is no backend or database: events live in `data/events.json` and are bundled into the site at build time.
 
 Unverified events and events with estimated dates carry a visible badge. All times are shown in SAST (Africa/Johannesburg).
+
+**Direction (Dec 2026):** the site is moving from SA hackathons to tech and science events in Cape Town for university students, with high school and professional events included and tagged. Hackathons in SA are too rare to fill it; most good events (founder meetups like Lean Startup, Africa Tech Fest, Coolest Projects, science centre open days, Playtopia, GeekFest) are found by hand. Planned next (stages 21-23 in PLAN.md): more event kinds, audience, price and weekly repeats; a "This week in Cape Town" view; `npm run add` to add an event in under a minute; `npm run week` for a weekly WhatsApp message.
 
 ## Setup
 
@@ -94,8 +96,10 @@ To refresh the data: run `npm run scrape` locally, commit `data/events.json`, pu
 
 ## Roadmap
 
+- Phase 3 (stages 21-23, proposed): Cape Town tech and science events for students; kinds, audience, price, weekly repeats; This week view; quick add; weekly WhatsApp message.
+- Later: people subscribe and get each week's events on WhatsApp directly (needs the WhatsApp Business API, opt-in consent under POPIA, and a small backend), other cities, and hosting our own events.
 - Check or replace the guessed URLs in `data/sources.json`; verify MLH, Zindi and dev.events parsing against live pages.
 - Fix the LinkedIn selectors against the real page; store post dates as ISO.
 - A scheduled scrape (GitHub Action) that opens a PR with data changes.
 - Per-session schedules so "SA-friendly" is exact for multi-day live events.
-- og:image, sitemap, and a "add to calendar" link on each card.
+- A sitemap.
