@@ -367,3 +367,22 @@ Assertion changes:
 - `src/regression.test.tsx`, `src/regression2.test.tsx`, K3a/K3b/K3c: untouched.
 
 Notes: the extractor stores the deadline only when the date is in a deadline context, so a post with a deadline but no event date still returns `registration_closes` with empty `dates`. A deadline after the (inferred) event end is caught by the review CLI's `validateEvent`, not the extractor. Not eyeballed in a browser; the Google Calendar link format was not opened against the live service.
+
+## 2026-12-03 - Stage 21: broader events (kinds, audience, price, repeats)
+
+Built:
+- `src/lib/events.ts`: `KINDS` now has 9 kinds; optional `audience` (non-empty array of `high-school | university | professional`, absent = university), `price` ('free', a string up to 30 chars, or null), `repeats` (`{every:'week', day:'mon'..'sun', time?:'HH:MM', until?:date}`); each fails with the usual 'invalid event <id>: bad <field>' warning. `parseEvents` keeps a repeating event until its `until` day has passed (its first dates may be long past).
+- `src/lib/repeats.ts`: pure `occurrences(event, today, windowEnd)`: first matching weekday on or after max(start day, today), each with the event's own duration (date-only stays date-only; with a `time`, or a datetime start, it is a SAST datetime), stops at `until` or the window end. A non-repeating event comes back as `[event]`. `start`/`end` of a repeating event describe its first occurrence.
+- UI: Kind filter lists all kinds; new Audience select (University default, High school, Professional, All) and 'Free only' checkbox; cards show a Free/price badge, audience tags and 'Every Wednesday 18:00'; repeating events are removed from Happening now/Upcoming and listed once, at their next date, in a 'Repeating events' section (they count in the tab totals). Search covers kind, audience and price. The default audience filter counts as "not filtered" for the 'No events match' message only when it is University.
+- Data: both data files now carry `audience` on every event (old free text mapped: students -> university, 'high school'/'ages 6-18' -> high-school, professionals -> professional; WAICY, the International AI Startup Challenge, Redshifted Cortex and the Webb Schools sparkathon are high-school only). Layouts kept.
+- Submit form: kind list, audience, price, repeat weekday and time; `submissionJson` emits `audience: [x]`, `price` (null when blank) and `repeats` (null when none). Review CLI: `draftFrom`/`buildEvent` carry them; fields `audience` (comma list), `price`, `repeat_day`, `repeat_time`, `repeat_until` are asked after the old ones, `-` clears.
+
+Tests: 279 pass (`npm test`), `npm run build` passes. New: `src/stage21.test.tsx` (27 tests: each field valid/invalid, month-boundary expansion, until, window end, timed repeats, filters, cards, page sections, submit form, review convert, data migration).
+
+Assertion changes: none. `src/regression.test.tsx` and `src/regression2.test.tsx` untouched.
+
+Shortcuts and notes:
+- The new review prompts come last and keep their prefill if piped stdin ends, because the existing CLI accept test pipes a fixed number of lines and I may not edit that test.
+- The submit form takes one audience only (a select); the CLI takes several (comma-separated).
+- `saFriendly`/`nearMe` still read a repeating event's first start/end, so the 'Online worldwide' hours check uses those. Weekly repeats only; no 'every 2 weeks'.
+- The old high-school events are hidden by default now (Audience: University); choose All to see them. Not eyeballed in a browser.
