@@ -401,3 +401,16 @@ Assertion changes:
 - `regression2.test.tsx`: untouched.
 
 Notes: `SITE_NAME` stays 'Hackathon Hub South Africa' because existing tests assert that title and the About heading 'About Hackathon Hub'; the owner may rename it in one line. The week view's Cape Town and 50 km are fixed (not the saved city). Not eyeballed in a browser.
+
+## 2026-12-03 - Stage 23: quick add and the weekly WhatsApp message
+
+Built:
+- `npm run add [url]` (`scripts/add/`): with a URL it fetches the page (20 s timeout, existing `get`) and prefills from the first JSON-LD Event via `jsonLdEvents`/`toEvent` (relevance check skipped; if `toEvent` rejects it, e.g. outside SA, the raw name/dates/venue/organiser are used), else from og:title / og:site_name. It then asks title, organiser, kind, mode, city, venue, start, end, url, price, audience, repeat_day, repeat_time, repeat_until; Enter keeps the default, `-` clears. Defaults: Cape Town / Western Cape / ZA, meetup, in-person, university, free. Validation and saving reuse `acceptEvent` and `saveEvents` (verified, atomic, lossless); on a bad field it offers to fix and retry. Pure core: `addEvent` in `scripts/add/prefill.ts`.
+- `npm run week [YYYY-MM-DD]` (`scripts/week/`): `weekMessage` uses `weekView` (repeats via `occurrences`), groups by SAST day, caps at 4000 chars with '+ N more not shown', ends with 'More events: <url>' only if VITE_SITE_URL is https. Prints and writes `data/week.txt` (git-ignored). The header starts at the given day (Monday on a Monday).
+- README: both commands and the weekly routine. Tests: `tests/stage23.test.ts` (prefill from JSON-LD and og-only fixtures, add flow, week message), fixtures `tests/fixtures/add-*.html`.
+
+Tests: 296 pass (`npm test`), `npm run build` passes.
+
+Assertion changes: none.
+
+Shortcuts: `npm run add` does not ask country, province, registration_closes, prize or notes (use `npm run review` or edit the JSON for those); only the first JSON-LD Event on a page is used; the network fetch is not unit-tested; the week message does not filter by audience; `npm run week` reads VITE_SITE_URL from the shell environment only (not a .env file). Not run against a live page.
