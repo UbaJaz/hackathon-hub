@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 title: Hackathon Hub (Cape Town tech and science events)
 stack: Vite + React + TypeScript / Vitest / Node scrapers (tsx, cheerio, playwright-core)
 test_command: npm test
