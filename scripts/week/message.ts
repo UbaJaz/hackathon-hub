@@ -1,6 +1,6 @@
 import { SA_TZ, addDays, todayInSA, toMs } from '../../src/lib/dates';
 import type { Event } from '../../src/lib/events';
-import { priceLabel } from '../../src/lib/view';
+import { NO_FILTERS, filterEvents, priceLabel } from '../../src/lib/view';
 import { weekEnd, weekView } from '../../src/lib/week';
 
 export const MAX_CHARS = 4000;
@@ -13,21 +13,29 @@ const dayLabel = (d: string) => utc(d, { weekday: 'short', day: 'numeric' });
 export function weekMessage(events: Event[], today: string, siteUrl = ''): string {
   const sun = weekEnd(today);
   const sameMonth = today.slice(0, 7) === sun.slice(0, 7);
-  const head = `This week in Cape Town tech & science (${dayLabel(today)}${sameMonth ? '' : ` ${utc(today, { month: 'short' })}`} - ${dayLabel(sun)} ${utc(sun, { month: 'short' })})`;
-  const list = weekView(events, today).week.map((e) => {
+  const range = today === sun ? '' : `${dayLabel(today)}${sameMonth ? '' : ` ${utc(today, { month: 'short' })}`} - `;
+  const head = `This week in Cape Town tech & science (${range}${dayLabel(sun)} ${utc(sun, { month: 'short' })})`;
+  // Same audience as the site's default view (university).
+  const all = weekView(filterEvents(events, NO_FILTERS), today).week.map((e) => {
     const timed = e.start.includes('T');
     const ms = toMs(e.start, e.timezone);
     const start = timed ? todayInSA(new Date(ms)) : e.start;
     const where = e.mode === 'online' ? 'Online' : [e.venue, e.city].filter(Boolean).join(', ') || 'Cape Town';
     const price = priceLabel(e);
     const text = [`*${e.title}*`, [timed ? `${fmt(ms, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} SAST` : 'All day', where, price].filter(Boolean).join(' | '), e.url].join('\n');
-    return { day: start < today ? today : start, text }; // an event already under way sits under today
+    const ends = e.end.includes('T') ? todayInSA(new Date(toMs(e.end, e.timezone, true))) : e.end;
+    // An event already under way (e.g. a months-long online challenge) goes in one "Still open" list, not under a day every week.
+    return start < today
+      ? { day: '', text: `*${e.title}* (until ${utc(ends, { day: 'numeric', month: 'short' })})
+${e.url}` }
+      : { day: start, text };
   });
+  const list = [...all.filter((x) => x.day), ...all.filter((x) => !x.day)];
   const render = (n: number) => {
     const parts = [head];
-    let last = '';
+    let last: string | null = null;
     for (const { day, text } of list.slice(0, n)) {
-      if (day !== last) parts.push(`*${utc(day, { weekday: 'long', day: 'numeric', month: 'short' })}*`);
+      if (day !== last) parts.push(day ? `*${utc(day, { weekday: 'long', day: 'numeric', month: 'short' })}*` : '*Still open*');
       last = day;
       parts.push(text);
     }

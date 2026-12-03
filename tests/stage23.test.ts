@@ -80,4 +80,20 @@ describe('week message', () => {
   it('says so when nothing is on', () => {
     expect(weekMessage([], MON)).toContain('No events listed yet.');
   });
+  it('lists events already under way once under "Still open", after the days', () => {
+    const msg = weekMessage([
+      ev({ id: 'long', title: 'Long Challenge', mode: 'online', start: '2026-08-01', end: '2027-04-30' }),
+      ev({ id: 'meet', title: 'Wed Meetup' }),
+    ], MON);
+    expect(msg).toMatch(/\*Wednesday 9 Dec\*\n\n\*Wed Meetup\*[\s\S]*\*Still open\*\n\n\*Long Challenge\* \(until 30 Apr\)/);
+    expect(msg).not.toMatch(/All day \| Online/);
+  });
+  it('leaves out high-school-only events, like the site default view', () => {
+    const msg = weekMessage([ev({ id: 'hs', title: 'School Expo', audience: ['high-school'] }), ev({ id: 'both', title: 'Open Day', audience: ['high-school', 'university'] })], MON);
+    expect(msg).not.toContain('School Expo');
+    expect(msg).toContain('Open Day');
+  });
+  it('shows a single day in the header on a Sunday', () => {
+    expect(weekMessage([], '2026-12-13').split('\n')[0]).toBe('This week in Cape Town tech & science (Sun 13 Dec)');
+  });
 });
