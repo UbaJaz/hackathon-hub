@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import App from './App';
 import { creditedSources, lastUpdated } from './lib/events';
+import { SITE_NAME } from './lib/site';
 import { track } from './lib/track';
 import { About, Submit } from './pages';
 
@@ -24,7 +25,7 @@ export default function Root() {
   const Page = (PAGES as Record<string, typeof Submit | undefined>)[hash];
   const title = Page === Submit ? 'Submit a hackathon' : Page === About ? 'About' : '';
   useEffect(() => {
-    document.title = title ? `${title} | Hackathon Hub South Africa` : 'Hackathon Hub South Africa';
+    document.title = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
   }, [title]);
   // On a route change, move focus to the new page's h1 so keyboard and screen-reader users land on it.
   const first = useRef(true);
@@ -54,6 +55,9 @@ export default function Root() {
       </nav>
       {Page ? <Page /> : <App />}
       <footer className="footer">
+        <p>
+          Run a tech or science event in Cape Town? <a href="#/submit">Submit it</a> and we will check and list it.
+        </p>
         <p>Sources: {credits.join(', ')} and organiser submissions. Always check the organiser's page before you enter.</p>
         {updated && <p>Data last updated {updated}.</p>}
       </footer>

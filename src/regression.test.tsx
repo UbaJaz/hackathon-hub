@@ -56,6 +56,7 @@ describe('review regressions (stage 1-7)', () => {
     expect(splitSections([ev({ id: 'nye', start: '2026-12-31', end: '2026-12-31' })], '2026-10-26').upcoming).toHaveLength(1);
   });
   it('K11 changing province drops a city from another province (filter, not just the select)', () => {
+    localStorage.setItem('hackathon-hub:mode', JSON.stringify({ tab: 'near' })); // stage 22: first visit opens This week, so pin the old tab
     render(<App events={[ev({ id: 'j', title: 'Joburg Hack', mode: 'in-person', city: 'Johannesburg', province: 'Gauteng' })]} today="2026-10-26" />);
     fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Cape Town' } });
     fireEvent.change(screen.getByLabelText('Province'), { target: { value: 'Gauteng' } });

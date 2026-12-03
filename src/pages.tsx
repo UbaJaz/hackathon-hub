@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { KINDS, WEEKDAYS } from './lib/events';
+import { TAGLINE } from './lib/site';
 import { goatcounterUrl } from './lib/track';
 import { EMPTY_FORM, NOTES_MAX, SUBMIT_EMAIL, SUBMIT_REPO, bodyText, checkForm, submitLinks, type SubmitForm } from './lib/submit';
 
@@ -16,9 +17,10 @@ export function About() {
         Events marked <strong>unverified</strong> were found automatically or have not been checked with the organiser,
         and <strong>dates estimated</strong> means the dates may change. Always confirm on the organiser's page.
       </p>
+      <p>{TAGLINE}: hackathons, competitions, meetups, talks, workshops and open days, with high school and professional events tagged.</p>
       <h2>Organisers: list your event</h2>
       <p>
-        Running a hackathon or competition? It is free to be listed. Use the <a href="#/submit">Submit a hackathon</a>{' '}
+        Running a tech or science event in Cape Town, or a hackathon or competition? It is free to be listed. Use the <a href="#/submit">Submit a hackathon</a>{' '}
         form and we will check it and add it.
       </p>
       {goatcounterUrl() && (

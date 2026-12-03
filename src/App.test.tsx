@@ -110,13 +110,14 @@ describe('App', () => {
   };
 
   it('shows sections and hides events beyond the window', () => {
+    localStorage.setItem('hackathon-hub:mode', JSON.stringify({ tab: 'sa' })); // stage 22: first visit opens This week, so pin the old tab
     renderApp();
     const now = screen.getByRole('heading', { name: /happening now/i }).closest('section')!;
     const up = screen.getByRole('heading', { name: /upcoming/i }).closest('section')!;
     expect(within(now).getByText('Running Hack')).toBeTruthy();
     expect(within(up).getByText('Later Cup')).toBeTruthy();
     expect(screen.queryByText('Too Far')).toBeNull();
-    expect(screen.getByText(/for the next 12 months/)).toBeTruthy();
+    expect(screen.getByText(/Tech and science events in Cape Town for students/)).toBeTruthy();
   });
 
   it('renders card details, badges and an external link', () => {
@@ -211,21 +212,18 @@ describe('App', () => {
     it('ignores corrupt stored preferences', () => {
       localStorage.setItem('hackathon-hub:mode', '{"tab":"x","province":"Narnia","radiusKm":-5}');
       renderModes();
-      // an unknown saved tab counts as a first visit, which opens Online in SA
-      expect(tabs().getByRole('button', { name: /online in sa/i }).getAttribute('aria-pressed')).toBe('true');
+      // an unknown saved tab counts as a first visit, which opens This week
+      expect(tabs().getByRole('button', { name: /this week/i }).getAttribute('aria-pressed')).toBe('true');
       openTab(/near me/i);
       expect((screen.getByLabelText('Province') as HTMLSelectElement).value).toBe('');
     });
 
-    it('first visit opens Online in SA, then falls back to Near me, then Online worldwide', () => {
+    it('first visit opens This week, even when it is empty', () => {
       renderModes();
-      expect(tabs().getByRole('button', { name: /online in sa/i }).getAttribute('aria-pressed')).toBe('true');
-      cleanup();
-      renderModes(modeEvents.filter((e) => e.id !== 'sa'));
-      expect(tabs().getByRole('button', { name: /near me/i }).getAttribute('aria-pressed')).toBe('true');
+      expect(tabs().getByRole('button', { name: /this week/i }).getAttribute('aria-pressed')).toBe('true');
       cleanup();
       renderModes(modeEvents.filter((e) => e.id === 'w'));
-      expect(tabs().getByRole('button', { name: /online worldwide/i }).getAttribute('aria-pressed')).toBe('true');
+      expect(tabs().getByRole('button', { name: /this week/i }).getAttribute('aria-pressed')).toBe('true');
     });
 
     it('a saved tab wins over the first-visit default', () => {

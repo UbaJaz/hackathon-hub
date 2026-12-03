@@ -73,6 +73,7 @@ describe('rolling window', () => {
   });
 
   it('App shows a 2027 event in January 2027 and a header without a year', () => {
+    localStorage.setItem('hackathon-hub:mode', JSON.stringify({ tab: 'sa' })); // stage 22: first visit opens This week, so pin the old tab
     const { container, getByText } = render(
       createElement(App, { today: '2027-01-01', events: [ev({ id: 'f', title: 'Feb Hack', start: '2027-02-10', end: '2027-02-11' })] }),
     );

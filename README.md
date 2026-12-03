@@ -1,6 +1,6 @@
 # Hackathon Hub (Cape Town tech and science events)
 
-A static website listing hackathons and AI/CS/engineering competitions for the next 12 months for South African students, South African events first. Three modes: **Near me** (province, city, radius), **Online in SA**, and **Online worldwide** (only events whose live hours fit 08:00-22:00 SAST). There is no backend or database: events live in `data/events.json` and are bundled into the site at build time.
+Tech and science events in Cape Town for students: a static website listing hackathons, competitions, meetups, talks and workshops for the next 12 months. It opens on a This week view (Cape Town plus online SA events, today to Sunday). Three modes: **Near me** (province, city, radius), **Online in SA**, and **Online worldwide** (only events whose live hours fit 08:00-22:00 SAST). There is no backend or database: events live in `data/events.json` and are bundled into the site at build time.
 
 Unverified events and events with estimated dates carry a visible badge. All times are shown in SAST (Africa/Johannesburg).
 

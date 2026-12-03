@@ -4,6 +4,8 @@ import { KINDS, loadEvents, todayInSA, type Event } from './lib/events';
 import { CITIES, PROVINCES } from './lib/places';
 import { nearMe, onlineSouthAfrica, onlineWorldwide } from './lib/modes';
 import { nextOccurrence } from './lib/repeats';
+import { weekView } from './lib/week';
+import { SITE_NAME, TAGLINE } from './lib/site';
 import { NO_FILTERS, allTags, filterEvents, splitSections, windowEnd } from './lib/view';
 import './App.css';
 
@@ -28,15 +30,16 @@ function Section({ title, events, today }: { title: string; events: Event[]; tod
 
 const EVENTS = loadEvents();
 
-type Tab = 'near' | 'sa' | 'world';
+type Tab = 'week' | 'near' | 'sa' | 'world';
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'week', label: 'This week' },
   { id: 'near', label: 'Near me' },
   { id: 'sa', label: 'Online in SA' },
   { id: 'world', label: 'Online worldwide' },
 ];
 const STORAGE_KEY = 'hackathon-hub:mode';
 const RADIUS_MAX = 1500;
-const DEFAULT_PREFS = { tab: 'sa' as Tab, province: '', city: '', radiusKm: 100 };
+const DEFAULT_PREFS = { tab: 'week' as Tab, province: '', city: '', radiusKm: 100 };
 type Prefs = typeof DEFAULT_PREFS;
 
 /** `tab` is undefined when nothing valid was saved (first visit). */
@@ -59,6 +62,7 @@ function loadPrefs(): Omit<Prefs, 'tab'> & { tab?: Tab } {
 }
 
 function forTab(events: Event[], tab: Tab, p: Prefs): Event[] {
+  if (tab === 'week') return [];
   if (tab === 'near') return nearMe(events, { province: p.province || undefined, city: p.city || undefined, radiusKm: p.radiusKm });
   if (tab === 'sa') return onlineSouthAfrica(events);
   return onlineWorldwide(events);
@@ -79,13 +83,8 @@ const size = (events: Event[], today: string) => {
 
 const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace('-', ' ');
 
-/** First visit: Online in SA, else Near me, else Online worldwide, whichever has events. */
-function initialPrefs(events: Event[], today: string): Prefs {
-  const saved = loadPrefs();
-  if (saved.tab) return saved as Prefs;
-  const tab = (['sa', 'near', 'world'] as Tab[]).find((t) => size(forTab(events, t, { ...saved, tab: t }), today) > 0);
-  return { ...saved, tab: tab ?? DEFAULT_PREFS.tab };
-}
+/** First visit opens This week (Cape Town); a saved choice wins. */
+const initialPrefs = (): Prefs => ({ ...loadPrefs(), tab: loadPrefs().tab ?? DEFAULT_PREFS.tab });
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -96,7 +95,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean
     if (!this.state.failed) return this.props.children;
     return (
       <main>
-        <h1>Hackathon Hub South Africa</h1>
+        <h1>{SITE_NAME}</h1>
         <p className="empty" role="alert">
           Something went wrong loading events. Please reload the page.
         </p>
@@ -115,7 +114,7 @@ export default function App(props: { events?: Event[]; today?: string }) {
 
 function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today?: string }) {
   const [filters, setFilters] = useState(NO_FILTERS);
-  const [prefs, setPrefs] = useState(() => initialPrefs(events, today));
+  const [prefs, setPrefs] = useState(initialPrefs);
   const tags = useMemo(() => allTags(events), [events]);
   const update = (patch: Partial<Prefs>) => {
     const next = { ...prefs, ...patch };
@@ -127,15 +126,16 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
     }
   };
   const searched = filterEvents(events, filters);
-  const counts = Object.fromEntries(TABS.map((t) => [t.id, size(forTab(searched, t.id, prefs), today)])) as Record<
-    Tab,
-    number
-  >;
+  const wk = weekView(searched, today);
+  const counts = Object.fromEntries(
+    TABS.map((t) => [t.id, t.id === 'week' ? wk.week.length + wk.later.length : size(forTab(searched, t.id, prefs), today)]),
+  ) as Record<Tab, number>;
   const { now, upcoming, repeating } = arrange(forTab(searched, prefs.tab, prefs), today);
-  const total = now.length + upcoming.length + repeating.length;
+  const total = counts[prefs.tab];
   const filtered =
     filters.query.trim() !== '' || filters.kind !== '' || filters.tag !== '' || filters.audience !== NO_FILTERS.audience || !!filters.freeOnly;
-  const tabEmpty = size(forTab(events, prefs.tab, prefs), today) === 0; // empty even without the filters
+  const all = weekView(events, today);
+  const tabEmpty = prefs.tab === 'week' ? all.week.length + all.later.length === 0 : size(forTab(events, prefs.tab, prefs), today) === 0; // empty even without the filters
   const set = (k: 'query' | 'tag' | 'kind' | 'audience') => (ev: { target: { value: string } }) =>
     setFilters({ ...filters, [k]: ev.target.value });
   const cities = CITIES.filter((c) => !prefs.province || c.province === prefs.province);
@@ -143,8 +143,8 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
 
   return (
     <main>
-      <h1>Hackathon Hub South Africa</h1>
-      <p className="meta">Hackathons and competitions for the next 12 months. Times in SAST.</p>
+      <h1>{SITE_NAME}</h1>
+      <p className="meta">{TAGLINE}. Times in SAST.</p>
       <div className="tabs" role="group" aria-label="Mode">
         {TABS.map((t) => (
           <button key={t.id} type="button" aria-pressed={prefs.tab === t.id} onClick={() => update({ tab: t.id })}>
@@ -266,9 +266,18 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
       </p>
       {total > 0 && (
         <>
-          <Section title="Happening now" events={now} today={today} />
-          <Section title="Upcoming" events={upcoming} today={today} />
-          {repeating.length > 0 && <Section title="Repeating events" events={repeating} today={today} />}
+          {prefs.tab === 'week' ? (
+            <>
+              <Section title="This week" events={wk.week} today={today} />
+              <Section title="Later in Cape Town" events={wk.later} today={today} />
+            </>
+          ) : (
+            <>
+              <Section title="Happening now" events={now} today={today} />
+              <Section title="Upcoming" events={upcoming} today={today} />
+              {repeating.length > 0 && <Section title="Repeating events" events={repeating} today={today} />}
+            </>
+          )}
         </>
       )}
     </main>

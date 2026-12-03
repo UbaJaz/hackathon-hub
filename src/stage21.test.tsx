@@ -145,6 +145,7 @@ describe('cards and the page', () => {
     ev({ id: 'ended', title: 'Ended Series', start: '2026-10-07', end: '2026-10-07', repeats: { every: 'week', day: 'wed', until: '2026-10-28' } }),
   ];
   it('lists a repeating event once in "Repeating events", at its next date, not in Upcoming', () => {
+    localStorage.setItem('hackathon-hub:mode', JSON.stringify({ tab: 'sa' })); // stage 22: first visit opens This week, so pin the old tab
     render(<App events={events} today="2026-11-04" />);
     const sec = screen.getByRole('heading', { name: /Repeating events/ }).closest('section')!;
     expect(within(sec).getAllByText('Lean Startup')).toHaveLength(1);
@@ -155,6 +156,7 @@ describe('cards and the page', () => {
     expect(screen.queryByText('Ended Series')).toBeNull();
   });
   it('hides high-school events until the audience filter changes, and Free only filters', () => {
+    localStorage.setItem('hackathon-hub:mode', JSON.stringify({ tab: 'sa' })); // stage 22: first visit opens This week, so pin the old tab
     render(<App events={events} today="2026-11-04" />);
     expect(screen.queryByText('School Expo')).toBeNull();
     fireEvent.change(screen.getByLabelText('Audience'), { target: { value: 'high-school' } });

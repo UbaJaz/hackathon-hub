@@ -386,3 +386,18 @@ Shortcuts and notes:
 - The submit form takes one audience only (a select); the CLI takes several (comma-separated).
 - `saFriendly`/`nearMe` still read a repeating event's first start/end, so the 'Online worldwide' hours check uses those. Weekly repeats only; no 'every 2 weeks'.
 - The old high-school events are hidden by default now (Audience: University); choose All to see them. Not eyeballed in a browser.
+
+## 2026-12-03 - Stage 22: Cape Town first and a This week view
+
+Built:
+- `src/lib/week.ts`: `weekEnd(today)` (coming Sunday, or today if Sunday) and `weekView(events, today)`: `week` = Cape Town (50 km) in-person events plus online SA events running today..Sunday, repeats expanded with `occurrences`, sorted by start; `later` = rest of Cape Town's window (repeats by their next occurrence after Sunday). All dates use the SAST helpers in `dates.ts`.
+- `App.tsx`: new first tab 'This week' (sections 'This week' and 'Later in Cape Town'); the three old tabs stay. First visit (or an invalid saved tab) opens it; a saved tab wins.
+- `src/lib/site.ts`: `SITE_NAME` and `TAGLINE`, used in the header, document title and error page. Header meta line, About page, README, `index.html` description and og:description say 'Tech and science events in Cape Town for students'. Footer and About invite Cape Town organisers to submit.
+- `src/stage22.test.tsx` (range on Monday/Saturday/Sunday, SAST day boundary, weekly repeat, first visit, saved tab, SITE_NAME).
+
+Assertion changes:
+- `src/App.test.tsx` 'first visit opens Online in SA, then falls back...' is now 'first visit opens This week, even when it is empty' (the deliberate behaviour change); 'ignores corrupt stored preferences' expects This week pressed; 'shows sections...' header assertion is the new tagline (and pins tab 'sa').
+- Only setup changed (pin the old tab via localStorage, same assertions): `src/regression.test.tsx` K11 (near), `src/lib/window.test.ts` January 2027 test (sa), two tests in `src/stage21.test.tsx` (sa).
+- `regression2.test.tsx`: untouched.
+
+Notes: `SITE_NAME` stays 'Hackathon Hub South Africa' because existing tests assert that title and the About heading 'About Hackathon Hub'; the owner may rename it in one line. The week view's Cape Town and 50 km are fixed (not the saved city). Not eyeballed in a browser.
