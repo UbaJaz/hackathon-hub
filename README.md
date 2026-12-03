@@ -57,6 +57,19 @@ Walks pending items in `data/review/linkedin.json` and `data/review/submissions.
 
 The Submit page builds a `mailto:` link and a GitHub issue link containing a JSON block; paste that block into `data/review/submissions.json` (`{"submissions": [ ... ]}`) as one item to review it.
 
+## Quick add and the weekly message
+
+```
+npm run add https://example.org/some-event   # url optional
+npm run week            # this week; or: npm run week 2026-12-07
+```
+
+`npm run add` fetches the page (20 s timeout) and prefills title, dates, venue and organiser from its JSON-LD Event, or the og: tags. Then it asks each field with the prefill as the default: Enter keeps it, `-` clears it. Defaults: Cape Town, university, free, no repeat. The event is saved as verified with the same atomic write as `npm run review`. If the page can't be read you fill the fields in by hand.
+
+`npm run week` prints a WhatsApp-ready message (`*Title*`, day and time in SAST, place or Online, price, link, grouped by day, repeats included) and writes it to `data/week.txt` (git-ignored). It stays under 4000 characters and says how many events were left out. If `VITE_SITE_URL` is set (https) in your shell, the last line links to the site.
+
+Weekly routine: add events as you find them; every Monday run `npm run week` and paste the message into the WhatsApp group.
+
 ## Adding events by hand
 
 Add an object to `data/events.json` (keep `verified: true` only if you checked it yourself):

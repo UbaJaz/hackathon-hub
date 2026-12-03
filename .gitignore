@@ -10,3 +10,6 @@ data/review/
 # OneNote junk
 *.onetoc2
 *.one
+
+# Weekly WhatsApp message
+data/week.txt

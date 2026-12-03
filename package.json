@@ -10,7 +10,9 @@
     "test": "vitest run",
     "scrape": "tsx scripts/scrape/index.ts",
     "scrape:linkedin": "tsx scripts/linkedin/index.ts",
-    "review": "tsx scripts/review/index.ts"
+    "review": "tsx scripts/review/index.ts",
+    "add": "tsx scripts/add/index.ts",
+    "week": "tsx scripts/week/index.ts"
   },
   "dependencies": {
     "cheerio": "^1.2.0",
