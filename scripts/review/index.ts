@@ -13,14 +13,20 @@ const QUEUES = [
   { file: 'data/review/submissions.json', key: 'submissions', from: 'submission' as const },
 ];
 const FIELDS = ['title', 'organiser', 'kind', 'mode', 'country', 'province', 'city', 'venue', 'start', 'end', 'registration_closes', 'url', 'prize', 'notes'];
+// Asked after the others; if piped input has ended they keep their prefilled value instead of aborting.
+const EXTRA_FIELDS = ['audience', 'price', 'repeat_day', 'repeat_time', 'repeat_until'];
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 // Read lines through the async iterator, not rl.question: piped input arrives in one chunk and question() drops lines.
 const lines = rl[Symbol.asyncIterator]();
-const ask = async (q: string, def = '') => {
+let ended = false;
+const ask = async (q: string, def = '', keepOnEnd = false) => {
+  if (ended && keepOnEnd) return def;
   rl.setPrompt(def ? `${q} [${def}] (- clears): ` : `${q}: `);
   rl.prompt();
   const next = await lines.next();
+  ended = !!next.done;
+  if (next.done && keepOnEnd) return def;
   if (next.done) {
     // Everything accepted or rejected so far is already saved.
     console.log('\ninput ended');
@@ -57,6 +63,7 @@ for (const q of QUEUES) {
       const d: Draft = { ...draft };
       for (;;) {
         for (const f of FIELDS) d[f] = await ask(f, d[f] ?? '');
+        for (const f of EXTRA_FIELDS) d[f] = await ask(f, d[f] ?? '', true);
         try {
           const { result, event } = acceptEvent(eventsFile.events, d);
           if (result === 'skipped') console.log(`Already in events.json and verified (${event.id}); marking accepted.`);

@@ -2,7 +2,12 @@ import { googleCalendarUrl } from '../lib/calendar';
 import { addDays } from '../lib/dates';
 import type { Event } from '../lib/events';
 import { siteUrl, track } from '../lib/track';
-import { formatDate, formatRange, locationText } from '../lib/view';
+import { WEEKDAYS } from '../lib/events';
+import { audienceOf, formatDate, formatRange, locationText, priceLabel } from '../lib/view';
+
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** 'Every Wednesday 18:00' */
+export const repeatText = (r: NonNullable<Event['repeats']>) => `Every ${DAY_NAMES[WEEKDAYS.indexOf(r.day)]}${r.time ? ` ${r.time}` : ''}`;
 
 export function shareUrl(e: Event): string {
   const site = siteUrl();
@@ -25,6 +30,7 @@ export default function EventCard({ event: e, today }: { event: Event; today: st
       <div className="badges">
         <span className="badge kind">{e.kind}</span>
         <span className="badge mode">{e.mode}</span>
+        {priceLabel(e) && <span className="badge price">{priceLabel(e)}</span>}
         {!e.verified && <span className="badge warn">unverified</span>}
         {e.dates_estimated && <span className="badge warn">dates estimated</span>}
         {reg === 'closing' && <span className="badge warn">Closing soon</span>}
@@ -32,6 +38,7 @@ export default function EventCard({ event: e, today }: { event: Event; today: st
       </div>
       <h3>{e.title}</h3>
       <p className="meta">{e.organiser}</p>
+      {e.repeats && <p className="repeat">{repeatText(e.repeats)}</p>}
       <p>{formatRange(e)}</p>
       {e.registration_closes && <p>Registration closes {formatDate(e.registration_closes)}</p>}
       <p>{locationText(e)}</p>
@@ -39,6 +46,11 @@ export default function EventCard({ event: e, today }: { event: Event; today: st
       <ul className="tags" aria-label="Tags">
         {e.tags.map((t) => (
           <li key={t}>{t}</li>
+        ))}
+      </ul>
+      <ul className="tags" aria-label="Audience tags">
+        {audienceOf(e).map((a) => (
+          <li key={a}>{a.replace('-', ' ')}</li>
         ))}
       </ul>
       {/* noopener only: organisers should see the hub as the referrer */}

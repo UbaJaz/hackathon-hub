@@ -3,7 +3,19 @@ import { isIsoDate, toMs, todayInSA } from './dates';
 
 export { todayInSA };
 
-export type EventKind = 'hackathon' | 'competition';
+export const KINDS = ['hackathon', 'competition', 'meetup', 'talk', 'workshop', 'open-day', 'expo', 'conference', 'community'] as const;
+export type EventKind = (typeof KINDS)[number];
+export const AUDIENCES = ['high-school', 'university', 'professional'] as const;
+export type Audience = (typeof AUDIENCES)[number];
+export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+/** Weekly repeat: `start`/`end` describe the first occurrence; `time` is SAST wall time. */
+export interface Repeats {
+  every: 'week';
+  day: Weekday;
+  time?: string; // HH:MM, SAST
+  until?: string; // ISO date, last day an occurrence can start
+}
 export type EventMode = 'online' | 'in-person' | 'hybrid';
 
 export interface Event {
@@ -21,7 +33,9 @@ export interface Event {
   timezone?: string; // IANA zone the times refer to
   url: string;
   tags: string[];
-  audience?: string[];
+  audience?: Audience[]; // absent means ['university']
+  price?: string | null; // 'free', a short text like 'R50' or 'R100-R250'; null/absent = unknown
+  repeats?: Repeats;
   prize?: string;
   notes?: string;
   registration_closes?: string | null; // ISO date (YYYY-MM-DD), on or before the event's end day
@@ -30,7 +44,6 @@ export interface Event {
   dates_estimated: boolean;
 }
 
-const KINDS = ['hackathon', 'competition'];
 const MODES = ['online', 'in-person', 'hybrid'];
 
 const isStr = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
@@ -63,7 +76,7 @@ export function validateEvent(raw: unknown): Event {
   };
   if (typeof raw !== 'object' || raw === null) return fail('object');
   for (const f of ['id', 'title', 'organiser', 'url', 'source']) if (!isStr(e[f])) fail(f);
-  if (!KINDS.includes(e.kind as string)) fail('kind');
+  if (!(KINDS as readonly unknown[]).includes(e.kind)) fail('kind');
   if (!MODES.includes(e.mode as string)) fail('mode');
   if (e.country !== null && !(isStr(e.country) && /^[A-Z]{2}$/.test(e.country))) fail('country');
   for (const f of ['city', 'province', 'venue', 'prize', 'notes']) if (e[f] != null && !isStr(e[f])) fail(f);
@@ -80,13 +93,22 @@ export function validateEvent(raw: unknown): Event {
   }
   if (!isWebUrl(e.url as string)) fail('url');
   if (!isStrArray(e.tags)) fail('tags');
-  if (e.audience !== undefined && !isStrArray(e.audience)) fail('audience');
+  if (e.audience !== undefined && !(Array.isArray(e.audience) && e.audience.length > 0 && e.audience.every((a) => (AUDIENCES as readonly unknown[]).includes(a)))) fail('audience');
+  if (e.price != null && !(isStr(e.price) && e.price.length <= 30)) fail('price');
+  if (e.repeats !== undefined) {
+    const r = e.repeats as Record<string, unknown> | null;
+    const ok =
+      typeof r === 'object' && r !== null && r.every === 'week' && (WEEKDAYS as readonly unknown[]).includes(r.day) &&
+      (r.time === undefined || (isStr(r.time) && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))) &&
+      (r.until === undefined || (isStr(r.until) && /^\d{4}-\d{2}-\d{2}$/.test(r.until) && isIsoDate(r.until)));
+    if (!ok) fail('repeats');
+  }
   if (typeof e.verified !== 'boolean') fail('verified');
   if (typeof e.dates_estimated !== 'boolean') fail('dates_estimated');
   return e as unknown as Event;
 }
 
-/** Validates (skipping bad entries with a warning), drops events that ended before today (SAST), sorts by start then end. */
+/** Validates (skipping bad entries with a warning), drops events that ended before today (SAST; repeating ones after `until`), sorts by start then end. */
 export function parseEvents(raw: unknown[], now: Date = new Date()): Event[] {
   const today = todayInSA(now);
   const out: Event[] = [];
@@ -98,8 +120,10 @@ export function parseEvents(raw: unknown[], now: Date = new Date()): Event[] {
     }
   }
   const end = (e: Event) => toMs(e.end, e.timezone, true);
+  // A repeating event outlives its first dates: it stays until its `until` day has passed.
+  const live = (e: Event) => (e.repeats ? (e.repeats.until ?? '9999') >= today : todayInSA(new Date(end(e))) >= today);
   return out
-    .filter((e) => todayInSA(new Date(end(e))) >= today)
+    .filter(live)
     .sort((a, b) => toMs(a.start, a.timezone) - toMs(b.start, b.timezone) || end(a) - end(b));
 }
 

@@ -1,9 +1,14 @@
 import { isIsoDate, toMs } from './dates';
+import { AUDIENCES, WEEKDAYS } from './events';
 
 export interface SubmitForm {
   title: string;
   organiser: string;
   kind: string;
+  audience: string; // one of university | high-school | professional
+  price: string;
+  repeat_day: string; // '' = does not repeat, else mon..sun
+  repeat_time: string;
   mode: string;
   country: string;
   province: string;
@@ -18,7 +23,7 @@ export interface SubmitForm {
 }
 
 export const EMPTY_FORM: SubmitForm = {
-  title: '', organiser: '', kind: 'hackathon', mode: 'in-person', country: 'ZA', province: '', city: '',
+  title: '', organiser: '', kind: 'hackathon', audience: 'university', price: '', repeat_day: '', repeat_time: '', mode: 'in-person', country: 'ZA', province: '', city: '',
   start: '', end: '', registration_closes: '', url: '', prize: '', notes: '', contact: '',
 };
 
@@ -47,6 +52,10 @@ export function checkForm(f: SubmitForm): Partial<Record<keyof SubmitForm, strin
   const rc = f.registration_closes.trim();
   if (rc && !isIsoDate(rc)) errors.registration_closes = 'Pick a valid date';
   else if (rc && !errors.end && rc > f.end) errors.registration_closes = 'Registration cannot close after the event ends';
+  if (f.price.trim().length > 30) errors.price = 'Keep the price under 30 characters, e.g. Free or R50';
+  if (f.repeat_day && !(WEEKDAYS as readonly string[]).includes(f.repeat_day)) errors.repeat_day = 'Pick a weekday';
+  if (f.repeat_time.trim() && !/^([01]\d|2[0-3]):[0-5]\d$/.test(f.repeat_time.trim())) errors.repeat_time = 'Use a time like 18:00';
+  if (f.audience && !(AUDIENCES as readonly string[]).includes(f.audience)) errors.audience = 'Pick an audience';
   if (f.country &&!/^[A-Za-z]{2}$/.test(f.country.trim())) errors.country = 'Use a 2-letter country code, e.g. ZA';
   if (f.notes.length > NOTES_MAX) errors.notes = `Keep this under ${NOTES_MAX} characters`;
   return errors;
@@ -54,10 +63,13 @@ export function checkForm(f: SubmitForm): Partial<Record<keyof SubmitForm, strin
 
 /** The event fields as compact JSON, in the shape `npm run review` reads from data/review/submissions.json. */
 export function submissionJson(f: SubmitForm): string {
-  const { contact: _contact, ...fields } = f;
-  const out: Record<string, string | null> = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.trim()]));
-  out.country = out.country ? out.country.toUpperCase() : null; // blank = open worldwide
+  const { contact: _contact, audience, repeat_day, repeat_time, ...fields } = f;
+  const out: Record<string, unknown> = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v.trim()]));
+  out.country = out.country ? String(out.country).toUpperCase() : null; // blank = open worldwide
   out.registration_closes = out.registration_closes || null;
+  out.price = out.price || null;
+  out.audience = audience ? [audience] : null;
+  out.repeats = repeat_day ? { every: 'week', day: repeat_day, ...(repeat_time.trim() && { time: repeat_time.trim() }) } : null;
   return JSON.stringify(out);
 }
 

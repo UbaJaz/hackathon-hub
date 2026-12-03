@@ -36,18 +36,29 @@ export interface Filters {
   query: string;
   tag: string;
   kind: string; // '' = all
+  audience?: string; // '' or absent = all
+  freeOnly?: boolean;
 }
 
-export const NO_FILTERS: Filters = { query: '', tag: '', kind: '' };
+/** University students are the main audience, so that is the default filter. */
+export const NO_FILTERS: Filters = { query: '', tag: '', kind: '', audience: 'university', freeOnly: false };
 
-/** Case-insensitive match on title, organiser, location and tags, plus tag/kind filters. */
+export const audienceOf = (e: Event) => e.audience ?? ['university'];
+export const isFree = (e: Event) => e.price?.trim().toLowerCase() === 'free';
+
+/** 'Free', or the price text; null when the price is unknown. */
+export const priceLabel = (e: Event): string | null => (e.price ? (isFree(e) ? 'Free' : e.price) : null);
+
+/** Case-insensitive match on title, organiser, location, kind, audience, price and tags, plus the kind/tag/audience/free filters. */
 export function filterEvents(events: Event[], f: Filters): Event[] {
   const q = f.query.trim().toLowerCase();
   return events.filter((e) => {
     if (f.kind && e.kind !== f.kind) return false;
     if (f.tag && !e.tags.includes(f.tag)) return false;
+    if (f.audience && !audienceOf(e).includes(f.audience as never)) return false;
+    if (f.freeOnly && !isFree(e)) return false;
     if (!q) return true;
-    return [e.title, e.organiser, locationText(e), ...e.tags].some((s) => s.toLowerCase().includes(q));
+    return [e.title, e.organiser, locationText(e), e.kind, ...audienceOf(e), ...audienceOf(e).map((a) => a.replace('-', ' ')), e.price ?? '', ...e.tags].some((s) => s.toLowerCase().includes(q));
   });
 }
 

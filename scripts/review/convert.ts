@@ -20,8 +20,11 @@ const COMPETITION = /\b(competition|challenge|olympiad)\b/i;
 export function draftFrom(q: Queued, from: 'linkedin' | 'submission'): Draft {
   if (from === 'submission') {
     const d: Draft = {};
-    for (const k of ['title', 'organiser', 'kind', 'mode', 'country', 'province', 'city', 'venue', 'start', 'end', 'registration_closes', 'url', 'prize', 'notes'])
+    for (const k of ['title', 'organiser', 'kind', 'mode', 'country', 'province', 'city', 'venue', 'start', 'end', 'registration_closes', 'url', 'price', 'prize', 'notes'])
       d[k] = str(q[k]);
+    d.audience = Array.isArray(q.audience) ? q.audience.map(str).join(',') : str(q.audience);
+    const r = (q.repeats ?? {}) as Record<string, unknown>;
+    [d.repeat_day, d.repeat_time, d.repeat_until] = [str(r.day), str(r.time), str(r.until)];
     d.source = 'submission';
     return d;
   }
@@ -63,6 +66,11 @@ export function buildEvent(d: Draft): Event {
     end: d.end?.trim(),
     registration_closes: opt('registration_closes') ?? null,
     url: d.url?.trim(),
+    price: opt('price') ?? null,
+    audience: opt('audience') ? d.audience.split(',').map((a) => a.trim()).filter(Boolean) : undefined,
+    repeats: opt('repeat_day')
+      ? { every: 'week', day: opt('repeat_day'), time: opt('repeat_time'), until: opt('repeat_until') }
+      : undefined,
     tags: [],
     prize: opt('prize'),
     notes: opt('notes'),

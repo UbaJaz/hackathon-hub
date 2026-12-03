@@ -1,9 +1,10 @@
 import { Component, useMemo, useState, type ReactNode } from 'react';
 import EventCard from './components/EventCard';
-import { loadEvents, todayInSA, type Event } from './lib/events';
+import { KINDS, loadEvents, todayInSA, type Event } from './lib/events';
 import { CITIES, PROVINCES } from './lib/places';
 import { nearMe, onlineSouthAfrica, onlineWorldwide } from './lib/modes';
-import { NO_FILTERS, allTags, filterEvents, splitSections } from './lib/view';
+import { nextOccurrence } from './lib/repeats';
+import { NO_FILTERS, allTags, filterEvents, splitSections, windowEnd } from './lib/view';
 import './App.css';
 
 function Section({ title, events, today }: { title: string; events: Event[]; today: string }) {
@@ -63,10 +64,20 @@ function forTab(events: Event[], tab: Tab, p: Prefs): Event[] {
   return onlineWorldwide(events);
 }
 
+/** Repeating events show once, as their next occurrence in the window; the rest are split into now and upcoming. */
+function arrange(events: Event[], today: string) {
+  const once = splitSections(events.filter((e) => !e.repeats), today);
+  const end = windowEnd(today);
+  const repeating = events.flatMap((e) => (e.repeats ? (nextOccurrence(e, today, end) ?? []) : []));
+  return { ...once, repeating: repeating.sort((a, b) => a.start.localeCompare(b.start)) };
+}
+
 const size = (events: Event[], today: string) => {
-  const s = splitSections(events, today);
-  return s.now.length + s.upcoming.length;
+  const s = arrange(events, today);
+  return s.now.length + s.upcoming.length + s.repeating.length;
 };
+
+const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace('-', ' ');
 
 /** First visit: Online in SA, else Near me, else Online worldwide, whichever has events. */
 function initialPrefs(events: Event[], today: string): Prefs {
@@ -120,11 +131,12 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
     Tab,
     number
   >;
-  const { now, upcoming } = splitSections(forTab(searched, prefs.tab, prefs), today);
-  const total = now.length + upcoming.length;
-  const filtered = filters.query.trim() !== '' || filters.kind !== '' || filters.tag !== '';
+  const { now, upcoming, repeating } = arrange(forTab(searched, prefs.tab, prefs), today);
+  const total = now.length + upcoming.length + repeating.length;
+  const filtered =
+    filters.query.trim() !== '' || filters.kind !== '' || filters.tag !== '' || filters.audience !== NO_FILTERS.audience || !!filters.freeOnly;
   const tabEmpty = size(forTab(events, prefs.tab, prefs), today) === 0; // empty even without the filters
-  const set = (k: keyof typeof filters) => (ev: { target: { value: string } }) =>
+  const set = (k: 'query' | 'tag' | 'kind' | 'audience') => (ev: { target: { value: string } }) =>
     setFilters({ ...filters, [k]: ev.target.value });
   const cities = CITIES.filter((c) => !prefs.province || c.province === prefs.province);
   const others = TABS.filter((t) => t.id !== prefs.tab && counts[t.id] > 0);
@@ -190,9 +202,29 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
           Kind
           <select value={filters.kind} onChange={set('kind')}>
             <option value="">All kinds</option>
-            <option value="hackathon">Hackathon</option>
-            <option value="competition">Competition</option>
+            {KINDS.map((k) => (
+              <option key={k} value={k}>
+                {label(k)}
+              </option>
+            ))}
           </select>
+        </label>
+        <label>
+          Audience
+          <select value={filters.audience ?? ''} onChange={set('audience')}>
+            <option value="university">University</option>
+            <option value="high-school">High school</option>
+            <option value="professional">Professional</option>
+            <option value="">All</option>
+          </select>
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={!!filters.freeOnly}
+            onChange={(e) => setFilters({ ...filters, freeOnly: e.target.checked })}
+          />
+          Free only
         </label>
         <label>
           Tag
@@ -236,6 +268,7 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
         <>
           <Section title="Happening now" events={now} today={today} />
           <Section title="Upcoming" events={upcoming} today={today} />
+          {repeating.length > 0 && <Section title="Repeating events" events={repeating} today={today} />}
         </>
       )}
     </main>

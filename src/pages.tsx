@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { KINDS, WEEKDAYS } from './lib/events';
 import { goatcounterUrl } from './lib/track';
 import { EMPTY_FORM, NOTES_MAX, SUBMIT_EMAIL, SUBMIT_REPO, bodyText, checkForm, submitLinks, type SubmitForm } from './lib/submit';
 
@@ -30,7 +31,11 @@ export function About() {
 const FIELDS: { key: keyof SubmitForm; label: string; type?: string; options?: string[]; required?: boolean }[] = [
   { key: 'title', label: 'Event name', required: true },
   { key: 'organiser', label: 'Organiser', required: true },
-  { key: 'kind', label: 'Kind', options: ['hackathon', 'competition'] },
+  { key: 'kind', label: 'Kind', options: [...KINDS] },
+  { key: 'audience', label: 'Audience', options: ['university', 'high-school', 'professional'] },
+  { key: 'price', label: 'Price (Free, R50, R100-R250; optional)' },
+  { key: 'repeat_day', label: 'Repeats every week on (optional)', options: ['', ...WEEKDAYS] },
+  { key: 'repeat_time', label: 'Repeat time, SAST (optional)', type: 'time' },
   { key: 'mode', label: 'Mode', options: ['in-person', 'online', 'hybrid'] },
   { key: 'country', label: 'Country code (ZA, or blank if open worldwide)' },
   { key: 'province', label: 'Province' },
@@ -120,7 +125,7 @@ export function Submit({ email = SUBMIT_EMAIL, repo = SUBMIT_REPO }: { email?: s
             {f.options ? (
               <select {...field(f.key)} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}>
                 {f.options.map((o) => (
-                  <option key={o}>{o}</option>
+                  <option key={o} value={o}>{o || 'does not repeat'}</option>
                 ))}
               </select>
             ) : (
