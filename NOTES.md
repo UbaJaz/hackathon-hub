@@ -414,3 +414,21 @@ Tests: 296 pass (`npm test`), `npm run build` passes.
 Assertion changes: none.
 
 Shortcuts: `npm run add` does not ask country, province, registration_closes, prize or notes (use `npm run review` or edit the JSON for those); only the first JSON-LD Event on a page is used; the network fetch is not unit-tested; the week message does not filter by audience; `npm run week` reads VITE_SITE_URL from the shell environment only (not a .env file). Not run against a live page.
+
+## 2026-12-05 - Stage 24: review fixes, data and logic
+
+Built:
+- (a) `acceptEvent`: a repeating event counts as ended only when `repeats.until` is before today.
+- (b) `prefillFromHtml`: a non-SA JSON-LD event sets city/province/country to '' (buildEvent turns '' into null); an SA event copies its country (online gives ''). The Draft type is string-only, so '' stands for null.
+- (c) `occurrences`: no `registration_closes` copied (set null); an occurrence that began before today and still runs is included (steps back by the event's day span). `validateEvent` rejects `repeats` when `timezone` is not 'Africa/Johannesburg'.
+- (d) `"repeats": null` is treated as absent.
+- (e) `MONTHS` and `shortDate` in `src/lib/dates.ts`, used by `view.ts` and `scripts/week/message.ts` ('14 Sep 2026', 'Mon 14 - Sun 20 Sep').
+- (f) Wording: share text 'More Cape Town tech & science events:', 'Submit an event' (nav, h1, Root title, About link), issue title 'Event submission:'. `SITE_NAME` unchanged.
+- Tests: `tests/stage24.test.ts`. 312 pass; `npm run build` passes.
+
+Assertion changes:
+- `src/stage21.test.tsx` repeats validation: `null` removed from the bad-repeats list (d, null is now absent).
+- `src/regression2.test.tsx`: 'Submit a hackathon' -> 'Submit an event' in three assertions (heading, document title, queryByRole); intent unchanged (f). K3a/K3b/K3c untouched.
+- `src/stage19.test.tsx`: share text second line (f). `src/submit.test.tsx`: mailto subject 'Event%20submission' and the About link name 'Submit an event' (f).
+
+Shortcuts: an overnight occurrence stays in the list for the whole day after it started (day-based, not time-based). Not eyeballed in a browser.
