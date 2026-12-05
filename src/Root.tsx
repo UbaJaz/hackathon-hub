@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import App from './App';
 import { creditedSources, lastUpdated } from './lib/events';
-import { SITE_NAME } from './lib/site';
+import { SITE_NAME, TAGLINE } from './lib/site';
 import { track } from './lib/track';
 import { About, Submit } from './pages';
 
@@ -19,13 +19,15 @@ export default function Root() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   // The only place page views are counted: on load and on each hash change.
+  // Only known routes are counted: a stray fragment (e.g. an OAuth token) must never reach GoatCounter.
+  const route = hash === '#/submit' || hash === '#/about' ? hash : '#/';
   useEffect(() => {
-    track(`/${hash || '#/'}`);
-  }, [hash]);
+    track(`/${route}`);
+  }, [route]);
   const Page = (PAGES as Record<string, typeof Submit | undefined>)[hash];
   const title = Page === Submit ? 'Submit an event' : Page === About ? 'About' : '';
   useEffect(() => {
-    document.title = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
+    document.title = title ? `${title} | ${SITE_NAME}` : `${SITE_NAME}: ${TAGLINE}`;
   }, [title]);
   // On a route change, move focus to the new page's h1 so keyboard and screen-reader users land on it.
   const first = useRef(true);

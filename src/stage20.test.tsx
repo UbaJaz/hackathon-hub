@@ -104,7 +104,7 @@ describe('googleCalendarUrl', () => {
 
   it('is rendered on the card in a new tab with rel=noopener', () => {
     card(ev({ registration_closes: '2026-11-10' }));
-    const a = screen.getByRole('link', { name: 'Remind me to register' });
+    const a = screen.getByRole('link', { name: /^Remind me to register/ });
     expect(a.getAttribute('target')).toBe('_blank');
     expect(a.getAttribute('rel')).toBe('noopener');
     expect(a.getAttribute('href')).toMatch(/^https:\/\/calendar\.google\.com\/calendar\/render\?/);

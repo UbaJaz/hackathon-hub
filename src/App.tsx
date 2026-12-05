@@ -3,13 +3,14 @@ import EventCard from './components/EventCard';
 import { KINDS, loadEvents, todayInSA, type Event } from './lib/events';
 import { CITIES, PROVINCES } from './lib/places';
 import { nearMe, onlineSouthAfrica, onlineWorldwide } from './lib/modes';
+import { toMs } from './lib/dates';
 import { nextOccurrence } from './lib/repeats';
-import { weekView } from './lib/week';
+import { day, weekView } from './lib/week';
 import { SITE_NAME, TAGLINE } from './lib/site';
 import { NO_FILTERS, allTags, filterEvents, splitSections, windowEnd } from './lib/view';
 import './App.css';
 
-function Section({ title, events, today }: { title: string; events: Event[]; today: string }) {
+function Section({ title, events, today, cape }: { title: string; events: Event[]; today: string; cape?: boolean }) {
   return (
     <section>
       <h2>
@@ -22,7 +23,15 @@ function Section({ title, events, today }: { title: string; events: Event[]; tod
           ))}
         </ul>
       ) : (
-        <p className="empty">Nothing here.</p>
+        <p className="empty">
+          {cape ? (
+            <>
+              No Cape Town events listed yet. <a href="#/submit">Know one? Submit it</a>
+            </>
+          ) : (
+            'Nothing here.'
+          )}
+        </p>
       )}
     </section>
   );
@@ -81,6 +90,13 @@ const size = (events: Event[], today: string) => {
   return s.now.length + s.upcoming.length + s.repeating.length;
 };
 
+/** Splits the week into events starting today..Sunday and ones already under way, which are sorted by end date. */
+function split(w: ReturnType<typeof weekView>, today: string) {
+  const started = (e: Event) => day(e.start, e, false) < today;
+  const ends = (e: Event) => toMs(e.end, e.timezone, true);
+  return { week: w.week.filter((e) => !started(e)), running: w.week.filter(started).sort((a, b) => ends(a) - ends(b)), later: w.later };
+}
+
 const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace('-', ' ');
 
 /** First visit opens This week (Cape Town); a saved choice wins. */
@@ -126,15 +142,15 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
     }
   };
   const searched = filterEvents(events, filters);
-  const wk = weekView(searched, today);
+  const wk = split(weekView(searched, today), today);
   const counts = Object.fromEntries(
-    TABS.map((t) => [t.id, t.id === 'week' ? wk.week.length + wk.later.length : size(forTab(searched, t.id, prefs), today)]),
+    TABS.map((t) => [t.id, t.id === 'week' ? wk.week.length : size(forTab(searched, t.id, prefs), today)]),
   ) as Record<Tab, number>;
   const { now, upcoming, repeating } = arrange(forTab(searched, prefs.tab, prefs), today);
-  const total = counts[prefs.tab];
+  const total = prefs.tab === 'week' ? wk.week.length + wk.running.length + wk.later.length : counts[prefs.tab];
   const filtered =
     filters.query.trim() !== '' || filters.kind !== '' || filters.tag !== '' || filters.audience !== NO_FILTERS.audience || !!filters.freeOnly;
-  const all = weekView(events, today);
+  const all = weekView(events, today); // unfiltered, only used for emptiness
   const tabEmpty = prefs.tab === 'week' ? all.week.length + all.later.length === 0 : size(forTab(events, prefs.tab, prefs), today) === 0; // empty even without the filters
   const set = (k: 'query' | 'tag' | 'kind' | 'audience') => (ev: { target: { value: string } }) =>
     setFilters({ ...filters, [k]: ev.target.value });
@@ -264,12 +280,13 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
           )
         )}
       </p>
-      {total > 0 && (
+      {(total > 0 || (prefs.tab === 'week' && !filtered)) && (
         <>
           {prefs.tab === 'week' ? (
             <>
-              <Section title="This week" events={wk.week} today={today} />
-              <Section title="Later in Cape Town" events={wk.later} today={today} />
+              <Section title="This week" events={wk.week} today={today} cape />
+              {wk.running.length > 0 && <Section title="Still running" events={wk.running} today={today} />}
+              <Section title="Later in Cape Town" events={wk.later} today={today} cape />
             </>
           ) : (
             <>

@@ -58,22 +58,23 @@ export default function EventCard({ event: e, today }: { event: Event; today: st
         href={e.url}
         target="_blank"
         rel="noopener"
-        aria-label={`View event ${e.title}`}
         onClick={() => track(e.country === 'ZA' ? `click-za-${e.id}` : `click-${e.id}`, true)}
       >
-        View event ↗
+        View event
+        <span className="sr-only">: {e.title} (opens in a new tab)</span> <span aria-hidden="true">↗</span>
       </a>{' '}
       <a
         href={shareUrl(e)}
         target="_blank"
         rel="noopener"
-        aria-label={`Share ${e.title} on WhatsApp`}
         onClick={() => track(`share-${e.id}`, true)}
       >
         Share on WhatsApp
+        <span className="sr-only">: {e.title} (opens in a new tab)</span>
       </a>{' '}
       <a href={cal.href} target="_blank" rel="noopener">
         {cal.label}
+        <span className="sr-only">: {e.title} (opens in a new tab)</span>
       </a>
     </li>
   );

@@ -125,7 +125,7 @@ describe('App', () => {
     expect(screen.getByText('Prize: R10 000')).toBeTruthy();
     expect(screen.getAllByText('unverified')).toHaveLength(1);
     expect(screen.getAllByText('dates estimated')).toHaveLength(1);
-    const link = screen.getByRole('link', { name: /view event running hack/i });
+    const link = screen.getByRole('link', { name: /^view event.*running hack/i });
     expect(link.getAttribute('href')).toBe('https://example.com/');
     expect(link.getAttribute('rel')).toContain('noopener');
   });

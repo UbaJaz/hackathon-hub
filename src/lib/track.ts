@@ -25,7 +25,7 @@ export function track(path: string, event = false): void {
   try {
     const count = window.goatcounter?.count;
     if (count) count({ path, event });
-    else pending?.push({ path, event });
+    else if (pending && pending.length < 20) pending.push({ path, event }); // capped so a slow script cannot grow it forever
   } catch {
     // analytics must never break the page
   }

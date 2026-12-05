@@ -28,7 +28,7 @@ const shareText = (a: HTMLElement) => decodeURIComponent(a.getAttribute('href')!
 describe('WhatsApp share link', () => {
   it('has the accessible name, new tab and noopener', () => {
     card(ev());
-    const a = screen.getByRole('link', { name: 'Share Cape Hack on WhatsApp' });
+    const a = screen.getByRole('link', { name: 'Share on WhatsApp: Cape Hack (opens in a new tab)' });
     expect(a.getAttribute('target')).toBe('_blank');
     expect(a.getAttribute('rel')).toBe('noopener');
     expect(shareText(a)).toBe(`Cape Hack (${formatRange(ev())}) https://uct.ac.za/hack`);
@@ -37,7 +37,7 @@ describe('WhatsApp share link', () => {
   it('encodes &, #, quotes and emoji', () => {
     const title = 'R&D #1 "Quoted" \'Hack\' 🚀';
     card(ev({ title, url: 'https://x.example/a?b=1&c=2#top' }));
-    const a = screen.getByRole('link', { name: `Share ${title} on WhatsApp` });
+    const a = screen.getByRole('link', { name: `Share on WhatsApp: ${title} (opens in a new tab)` });
     const href = a.getAttribute('href')!;
     expect(href.startsWith('https://wa.me/?text=')).toBe(true);
     expect(href.slice('https://wa.me/?text='.length)).not.toMatch(/[&# "🚀]/);

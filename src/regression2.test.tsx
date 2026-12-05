@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Killer tests for mutants that survived the stage 11-15 suite. Lives at src/regression2.test.tsx.
+import { SITE_NAME, TAGLINE } from './lib/site';
 // @ts-ignore no @types/node in this project
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 // @ts-ignore no @types/node in this project
@@ -122,7 +123,7 @@ describe('regression2: hash routing', () => {
     expect(screen.getByRole('link', { name: 'Events' }).getAttribute('aria-current')).toBe('page');
     expect(screen.queryByRole('heading', { name: 'About Hackathon Hub' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Submit an event' })).toBeNull();
-    expect(document.title).toBe('Hackathon Hub South Africa');
+    expect(document.title).toBe(`${SITE_NAME}: ${TAGLINE}`);
   });
 });
 

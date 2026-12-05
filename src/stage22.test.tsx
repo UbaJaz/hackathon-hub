@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
 import Root from './Root';
 import type { Event } from './lib/events';
-import { SITE_NAME } from './lib/site';
+import { SITE_NAME, TAGLINE } from './lib/site';
 import { weekEnd, weekView } from './lib/week';
 
 beforeEach(() => localStorage.clear());
@@ -61,7 +61,7 @@ describe('the page', () => {
   it('uses SITE_NAME in the header and the title, and says Cape Town', () => {
     render(<Root />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(SITE_NAME);
-    expect(document.title).toBe(SITE_NAME);
+    expect(document.title).toBe(`${SITE_NAME}: ${TAGLINE}`);
     expect(screen.getByText(/Tech and science events in Cape Town for students/)).toBeTruthy();
     expect(screen.getByText(/Run a tech or science event in Cape Town/)).toBeTruthy();
   });

@@ -7,7 +7,7 @@ import { windowEnd } from './view';
 /** The coming Sunday (SAST), or `today` itself when it is a Sunday. */
 export const weekEnd = (today: string): string => addDays(today, (7 - new Date(`${today}T00:00:00Z`).getUTCDay()) % 7);
 
-const day = (v: string, e: Event, isEnd: boolean) => (v.includes('T') ? todayInSA(new Date(toMs(v, e.timezone, isEnd))) : v);
+export const day = (v: string, e: Event, isEnd: boolean) => (v.includes('T') ? todayInSA(new Date(toMs(v, e.timezone, isEnd))) : v);
 const CAPE_TOWN = { city: 'Cape Town', radiusKm: 50 };
 
 /**
