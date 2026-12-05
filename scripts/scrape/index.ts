@@ -22,7 +22,7 @@ for (const s of SOURCES) {
     const events: Event[] = [];
     for (const e of s.parse(raw)) {
       try {
-        events.push(normalise(e));
+        events.push(normalise({ audience: ['university', 'professional'], ...e }));
       } catch (err) {
         console.warn(`  skipped: ${(err as Error).message}`);
       }
