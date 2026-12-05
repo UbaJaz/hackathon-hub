@@ -1,6 +1,11 @@
 export const SA_TZ = 'Africa/Johannesburg';
 const DAY = 24 * 3600_000;
 
+// Fixed list: Node and Chrome disagree on en-GB short September ('Sept').
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** '14 Sep 2026' from a YYYY-MM-DD date. */
+export const shortDate = (d: string, year = true): string => `${+d.slice(8, 10)} ${MONTHS[+d.slice(5, 7) - 1]}${year ? ` ${d.slice(0, 4)}` : ''}`;
+
 /** ISO 8601 date or datetime (optional offset). Nothing else is accepted. */
 const ISO = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 // Round-trip the date part: Date.parse accepts 2026-02-30 and rolls it into March.

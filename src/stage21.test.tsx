@@ -44,7 +44,7 @@ describe('new fields validate', () => {
     for (const r of [
       { every: 'month', day: 'wed' }, { every: 'week', day: 'friday' }, { every: 'week', day: 'wed', time: '25:00' },
       { every: 'week', day: 'wed', time: '6pm' }, { every: 'week', day: 'wed', until: '2026-02-30' },
-      { every: 'week', day: 'wed', until: 'soon' }, 'weekly', null,
+      { every: 'week', day: 'wed', until: 'soon' }, 'weekly',
     ]) bad({ repeats: r }, 'repeats');
   });
   it('a repeating event whose first dates are past is kept until `until` passes', () => {

@@ -20,7 +20,7 @@ describe('submit helpers', () => {
 
   it('builds an encoded mailto and github issue link carrying the json block', () => {
     const l = submitLinks(good, 'team@example.com', 'me/hub');
-    expect(l.mailto.startsWith('mailto:team@example.com?subject=Hackathon%20submission%3A%20Cape%20Hack%20%26%20Co')).toBe(true);
+    expect(l.mailto.startsWith('mailto:team@example.com?subject=Event%20submission%3A%20Cape%20Hack%20%26%20Co')).toBe(true);
     const body = new URL(l.issue).searchParams.get('body')!;
     expect(body).toContain('"start":"2026-11-14"'); // compact JSON
     expect(l.issue.startsWith('https://github.com/me/hub/issues/new?')).toBe(true);
@@ -37,7 +37,7 @@ describe('pages', () => {
   it('about explains the mission and invites organisers', () => {
     render(<About />);
     expect(screen.getByText(/hear about hackathons and competitions too late/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Submit a hackathon' }).getAttribute('href')).toBe('#/submit');
+    expect(screen.getByRole('link', { name: 'Submit an event' }).getAttribute('href')).toBe('#/submit');
   });
 
   it('submit form shows errors for an empty form and no links', () => {

@@ -95,7 +95,8 @@ export type Accepted = 'added' | 'replaced' | 'skipped';
  */
 export function acceptEvent(events: Event[], d: Draft, today = todayInSA()): { result: Accepted; event: Event } {
   const ev = buildEvent(d);
-  if (todayInSA(new Date(toMs(ev.end, ev.timezone, true))) < today) throw new Error(`event already ended on ${ev.end}`);
+  // a repeating event has ended only after its `until` (same rule as `live` in parseEvents)
+  if (ev.repeats ? (ev.repeats.until ?? '9999') < today : todayInSA(new Date(toMs(ev.end, ev.timezone, true))) < today) throw new Error(`event already ended on ${ev.end}`);
   const i = events.findIndex((e) => e.id === ev.id || sameEvent(e, ev));
   if (i < 0) {
     events.push(ev);

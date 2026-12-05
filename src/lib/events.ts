@@ -95,13 +95,14 @@ export function validateEvent(raw: unknown): Event {
   if (!isStrArray(e.tags)) fail('tags');
   if (e.audience !== undefined && !(Array.isArray(e.audience) && e.audience.length > 0 && e.audience.every((a) => (AUDIENCES as readonly unknown[]).includes(a)))) fail('audience');
   if (e.price != null && !(isStr(e.price) && e.price.length <= 30)) fail('price');
+  if (e.repeats === null) delete e.repeats;
   if (e.repeats !== undefined) {
     const r = e.repeats as Record<string, unknown> | null;
     const ok =
       typeof r === 'object' && r !== null && r.every === 'week' && (WEEKDAYS as readonly unknown[]).includes(r.day) &&
       (r.time === undefined || (isStr(r.time) && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))) &&
       (r.until === undefined || (isStr(r.until) && /^\d{4}-\d{2}-\d{2}$/.test(r.until) && isIsoDate(r.until)));
-    if (!ok) fail('repeats');
+    if (!ok || (tz && tz !== 'Africa/Johannesburg')) fail('repeats'); // day/time are SAST
   }
   if (typeof e.verified !== 'boolean') fail('verified');
   if (typeof e.dates_estimated !== 'boolean') fail('dates_estimated');

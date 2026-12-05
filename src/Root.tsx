@@ -23,7 +23,7 @@ export default function Root() {
     track(`/${hash || '#/'}`);
   }, [hash]);
   const Page = (PAGES as Record<string, typeof Submit | undefined>)[hash];
-  const title = Page === Submit ? 'Submit a hackathon' : Page === About ? 'About' : '';
+  const title = Page === Submit ? 'Submit an event' : Page === About ? 'About' : '';
   useEffect(() => {
     document.title = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
   }, [title]);
@@ -50,7 +50,7 @@ export default function Root() {
       <a href="#/" className="skip" onClick={skip}>Skip to content</a>
       <nav className="nav" aria-label="Site">
         <a href="#/" aria-current={Page ? undefined : 'page'}>Events</a>
-        <a href="#/submit" aria-current={Page === Submit ? 'page' : undefined}>Submit a hackathon</a>
+        <a href="#/submit" aria-current={Page === Submit ? 'page' : undefined}>Submit an event</a>
         <a href="#/about" aria-current={Page === About ? 'page' : undefined}>About</a>
       </nav>
       {Page ? <Page /> : <App />}

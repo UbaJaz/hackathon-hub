@@ -20,7 +20,7 @@ export function About() {
       <p>{TAGLINE}: hackathons, competitions, meetups, talks, workshops and open days, with high school and professional events tagged.</p>
       <h2>Organisers: list your event</h2>
       <p>
-        Running a tech or science event in Cape Town, or a hackathon or competition? It is free to be listed. Use the <a href="#/submit">Submit a hackathon</a>{' '}
+        Running a tech or science event in Cape Town, or a hackathon or competition? It is free to be listed. Use the <a href="#/submit">Submit an event</a>{' '}
         form and we will check it and add it.
       </p>
       {goatcounterUrl() && (
@@ -63,7 +63,7 @@ export function Submit({ email = SUBMIT_EMAIL, repo = SUBMIT_REPO }: { email?: s
   if (!email && !repo) {
     return (
       <main>
-        <h1>Submit a hackathon</h1>
+        <h1>Submit an event</h1>
         <p>Submissions are not open yet. Please check back soon.</p>
       </main>
     );
@@ -83,7 +83,7 @@ export function Submit({ email = SUBMIT_EMAIL, repo = SUBMIT_REPO }: { email?: s
 
   return (
     <main>
-      <h1>Submit a hackathon</h1>
+      <h1>Submit an event</h1>
       <p className="meta">Fill in the details, then send them by email or as a GitHub issue. Nothing is stored on this site.</p>
       {email && repo && (
         <p className="meta">

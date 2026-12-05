@@ -23,7 +23,8 @@ export function prefillFromHtml(html: string, url: string): Draft {
     const loc = Array.isArray(raw.location) ? raw.location[0] : raw.location;
     Object.assign(d, e
       ? { title: e.title, organiser: e.organiser === 'add' ? '' : e.organiser, mode: e.mode, province: e.province ?? '', city: e.city ?? '', venue: e.venue ?? '', start: e.start, end: e.end }
-      : { title: s(raw.name), organiser: s(org?.name), venue: s(loc?.name), start: s(raw.startDate), end: s(raw.endDate) });
+      : { title: s(raw.name), organiser: s(org?.name), venue: s(loc?.name), start: s(raw.startDate), end: s(raw.endDate), city: '', province: '', country: '' });
+    if (e) d.country = e.country ?? ''; // '' becomes null in buildEvent
     if (e?.mode === 'online') Object.assign(d, { province: '', city: '' });
   }
   d.title ||= og('title');

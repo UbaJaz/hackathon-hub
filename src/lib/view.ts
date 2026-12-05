@@ -1,4 +1,4 @@
-import { SA_TZ, todayInSA, toMs } from './dates';
+import { SA_TZ, shortDate, todayInSA, toMs } from './dates';
 import type { Event } from './events';
 
 /** The same calendar day one year after `today` (inclusive); 29 Feb clamps to 28 Feb. */
@@ -16,9 +16,9 @@ const fmt = (ms: number, tz: string, opts: Intl.DateTimeFormatOptions) =>
  * Offset-less datetimes are wall time in `tz` (SAST if absent); output is always SAST.
  */
 export function formatDate(d: string, tz?: string): string {
-  if (DATE_ONLY.test(d)) return fmt(Date.parse(d), 'UTC', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (DATE_ONLY.test(d)) return shortDate(d);
   const ms = toMs(d, tz);
-  const day = fmt(ms, SA_TZ, { day: 'numeric', month: 'short', year: 'numeric' });
+  const day = shortDate(todayInSA(new Date(ms)));
   return `${day}, ${fmt(ms, SA_TZ, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} SAST`;
 }
 

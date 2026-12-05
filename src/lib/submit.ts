@@ -100,7 +100,7 @@ export function bodyText(f: SubmitForm, withContact: boolean): string {
  * malformed, or the link would be too long (the page then offers `bodyText` to copy).
  */
 export function submitLinks(f: SubmitForm, email = SUBMIT_EMAIL, repo = SUBMIT_REPO) {
-  const title = `Hackathon submission: ${f.title.trim()}`;
+  const title = `Event submission: ${f.title.trim()}`;
   const q = (o: Record<string, string>) => new URLSearchParams(o).toString().replace(/\+/g, '%20');
   const mailto = EMAIL_RE.test(email) ? `mailto:${email}?${q({ subject: title, body: bodyText(f, true) })}` : '';
   const issue = REPO_RE.test(repo)

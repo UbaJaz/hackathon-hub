@@ -47,7 +47,7 @@ describe('WhatsApp share link', () => {
   it('adds a second line when VITE_SITE_URL is set (https only)', () => {
     vi.stubEnv('VITE_SITE_URL', 'https://hub.example.co.za');
     card(ev());
-    expect(shareText(screen.getByRole('link', { name: /Share/ }))).toMatch(/\nMore SA hackathons: https:\/\/hub\.example\.co\.za$/);
+    expect(shareText(screen.getByRole('link', { name: /Share/ }))).toMatch(/\nMore Cape Town tech & science events: https:\/\/hub\.example\.co\.za$/);
     cleanup();
     vi.stubEnv('VITE_SITE_URL', 'http://insecure.example');
     card(ev());

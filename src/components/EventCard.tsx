@@ -11,7 +11,7 @@ export const repeatText = (r: NonNullable<Event['repeats']>) => `Every ${DAY_NAM
 
 export function shareUrl(e: Event): string {
   const site = siteUrl();
-  const text = `${e.title} (${formatRange(e)}) ${e.url}` + (site ? `\nMore SA hackathons: ${site}` : '');
+  const text = `${e.title} (${formatRange(e)}) ${e.url}` + (site ? `\nMore Cape Town tech & science events: ${site}` : '');
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 

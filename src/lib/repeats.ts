@@ -19,15 +19,17 @@ export function occurrences(e: Event, today: string, windowEnd: string): Event[]
   const time = r.time ?? (dateOnly ? undefined : sastIso(startMs).slice(11, 16));
   const dur = toMs(e.end, e.timezone, true) - startMs; // used for timed occurrences
   const want = WEEKDAYS.indexOf(r.day);
-  let d = startDay > today ? startDay : today;
+  // step back over the span so an occurrence that began before today and still runs is included
+  let d = addDays(startDay > today ? startDay : today, -span);
+  if (d < startDay) d = startDay;
   while ((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7 !== want) d = addDays(d, 1);
   const out: Event[] = [];
   for (; d <= windowEnd && d <= (r.until ?? '9999-12-31'); d = addDays(d, 7)) {
-    if (!time) out.push({ ...e, start: d, end: addDays(d, span) });
+    if (!time) out.push({ ...e, start: d, end: addDays(d, span), registration_closes: null });
     else {
       const s = wallToUtc(d, time, SA_TZ);
       // a date-only series with a time runs from that time to the end of its last day
-      out.push({ ...e, start: sastIso(s), end: dateOnly ? `${addDays(d, span)}T23:59:00+02:00` : sastIso(s + dur) });
+      out.push({ ...e, start: sastIso(s), end: dateOnly ? `${addDays(d, span)}T23:59:00+02:00` : sastIso(s + dur), registration_closes: null });
     }
   }
   return out;

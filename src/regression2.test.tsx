@@ -102,14 +102,14 @@ describe('regression2: hash routing', () => {
       window.location.hash = '#/submit';
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
-    expect(screen.getByRole('heading', { name: 'Submit a hackathon' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Submit an event' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'About Hackathon Hub' })).toBeNull();
   });
 
   it('sets the Submit page title and the skip link moves focus to main', () => {
     window.location.hash = '#/submit';
     render(<Root />);
-    expect(document.title).toBe('Submit a hackathon | Hackathon Hub South Africa');
+    expect(document.title).toBe('Submit an event | Hackathon Hub South Africa');
     act(() => {
       screen.getByRole('link', { name: 'Skip to content' }).click();
     });
@@ -121,7 +121,7 @@ describe('regression2: hash routing', () => {
     render(<Root />);
     expect(screen.getByRole('link', { name: 'Events' }).getAttribute('aria-current')).toBe('page');
     expect(screen.queryByRole('heading', { name: 'About Hackathon Hub' })).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Submit a hackathon' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Submit an event' })).toBeNull();
     expect(document.title).toBe('Hackathon Hub South Africa');
   });
 });
