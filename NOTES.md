@@ -451,3 +451,15 @@ Assertion changes (intent kept):
 - `src/stage22.test.tsx`, `src/regression2.test.tsx`: events page document.title is now '<SITE_NAME>: <TAGLINE>' (e). K3a/K3b/K3c and regression/regression3 untouched.
 
 Shortcuts: the og.png-present case was tested through `ogPlugin(url, bool)`, not a real build without the file; not eyeballed in a browser. The week-tab 'Nothing in this mode.' status still shows when the whole week tab is empty.
+
+## 2026-12-05 - Stage 26: scrapers find Cape Town tech and science events
+
+Built:
+- `scripts/scrape/jsonld.ts`: relevance = hackathon rule or tech/science word list in title or description, unless the title hits the lifestyle blocklist; `kindOf` (hackathon, competition, workshop, conference, expo, talk, open-day, else meetup); `priceOf` (free, R280, R100-R250); organiser = first non-Person organizer else source name; audience ['university', 'professional']; empty endDate means end = start (already worked). New `scoped` option so online events from a Cape Town-scoped search get country ZA. New `meetup` source (added to `SCRAPER_SOURCES` and `index.ts`). Luma now searches only luma.com/capetown.
+- Fixtures: `tests/fixtures/meetup-find.html` (live JSON-LD only; one event with a person's handle in the title removed), `tests/fixtures/luma-person.html` (Person organizer, ZAR offer, two lifestyle events). Tests: `tests/stage26.test.ts`. 335 pass; `npm run build` passes.
+
+Live `npm run scrape` (5 Dec 2026), fetched / kept: devpost 163/92, luma 6/0, meetup 1/10, eventbrite 5/0, mlh 1/0, zindi 10/9, dev.events 1/1, sites 3/0. Sources returning 0 kept: luma, eventbrite, mlh, sites. After merge: 134 events, 3 in-person Cape Town (2 meetup, 1 eventbrite-sourced seed). Meetup's 9 online events are mostly Johannesburg groups; they get country ZA.
+
+Assertion changes: none (regression, regression2, regression3, K3a/K3b/K3c untouched).
+
+Shortcuts: the TECH word list matches descriptions too, so a vague description ("data", "code") can let a non-tech event through; Meetup online events are not limited to Cape Town groups; luma pages with no Cape Town tech events give 0.
