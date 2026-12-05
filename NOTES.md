@@ -463,3 +463,5 @@ Live `npm run scrape` (5 Dec 2026), fetched / kept: devpost 163/92, luma 6/0, me
 Assertion changes: none (regression, regression2, regression3, K3a/K3b/K3c untouched).
 
 Shortcuts: the TECH word list matches descriptions too, so a vague description ("data", "code") can let a non-tech event through; Meetup online events are not limited to Cape Town groups; luma pages with no Cape Town tech events give 0.
+
+Follow-up fixes: the first live scrape wrote events without `audience`, which broke the stage 21 migration test (every event needs an audience). `scripts/scrape/index.ts` now defaults scraped events to ['university', 'professional'] and the data was rescraped (same per-source counts as above). The Luma fixture `luma-event.html` had a Person organiser with a real-looking name; it is now 'Placeholder Host'.
