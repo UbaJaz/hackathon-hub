@@ -50,7 +50,7 @@ export function normalise(e: Event): Event {
 }
 
 /** Sources written by the scrapers (the hand-made seed uses other `source` strings). */
-export const SCRAPER_SOURCES = new Set(['devpost.com', 'luma', 'eventbrite', 'mlh', 'zindi', 'dev.events', 'sites']);
+export const SCRAPER_SOURCES = new Set(['devpost.com', 'luma', 'meetup', 'eventbrite', 'mlh', 'zindi', 'dev.events', 'sites']);
 
 /** Not over yet (SAST) and starting by the rolling window end (one year after `today`). */
 export function inWindow(e: Event, today: string): boolean {

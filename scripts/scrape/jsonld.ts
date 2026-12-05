@@ -8,11 +8,26 @@ type Json = Record<string, any>;
 
 const HACK = /hackathon|hackfest|datathon|codeathon|code jam|game jam/i;
 const COMP = /competition|challenge|contest|olympiad/i;
-const TECH = /\b(ai|ml|code|coding|data|developers?|robotics|software|cyber\w*|engineering|tech)\b/i;
-// A description that merely says "competition" must not make a wine tasting relevant,
-// but one that says "hackathon" counts (e.g. "W3Node Nov 2026" is a conference + hackathon).
+const TECH = /\b(ai|artificial intelligence|machine learning|ml|data|developers?|software|coding|code|programming|python|javascript|wordpress|cloud|devops|cyber\w*|security|robotics|engineering|science|astronomy|physics|maths?|stem|startups?|tech|hackathon)\b/i;
+const LIFESTYLE = /\b(dating|singles|hike|walk|meditation|yoga|party|disco|wine|rugby|padel|volleyball|braai)\b/i;
+// A description that merely says "competition" must not make a wine tasting relevant, so the
+// lifestyle blocklist applies to the title; a description saying "hackathon" still counts.
 const relevant = (title: string, description: string) =>
-  HACK.test(title) || HACK.test(description) || (COMP.test(title) && TECH.test(title));
+  !LIFESTYLE.test(title) && (HACK.test(title) || HACK.test(description) || TECH.test(title) || TECH.test(description));
+const kindOf = (t: string): Event['kind'] =>
+  HACK.test(t) ? 'hackathon' : COMP.test(t) ? 'competition' : /workshop|bootcamp|masterclass/i.test(t) ? 'workshop'
+  : /conference|summit/i.test(t) ? 'conference' : /\b(expo|fair|exhibition)\b/i.test(t) ? 'expo'
+  : /\b(talk|lecture|webinar|panel)\b/i.test(t) ? 'talk' : /open day/i.test(t) ? 'open-day' : 'meetup';
+/** 'free', 'R280', 'R100-R250', or undefined when the offers say nothing usable. */
+export function priceOf(o: Json): string | undefined {
+  const offers = arr(o.offers);
+  const prices = offers.filter((x) => x && String(x.priceCurrency ?? 'ZAR').toUpperCase() === 'ZAR').map((x) => Number(x.price)).filter((n) => !Number.isNaN(n));
+  if (o.isAccessibleForFree === true || prices.includes(0)) return 'free';
+  const paid = prices.filter((n) => n > 0);
+  if (!paid.length) return undefined;
+  const [lo, hi] = [Math.min(...paid), Math.max(...paid)];
+  return lo === hi ? `R${lo}` : `R${lo}-R${hi}`;
+}
 const SA_QUERIES = ['South Africa', 'Johannesburg', 'Cape Town', 'Durban', 'Pretoria'];
 
 const arr = (v: unknown): any[] => (v == null ? [] : Array.isArray(v) ? v : [v]);
@@ -66,7 +81,8 @@ function saPlace(p: unknown) {
 }
 
 /** Maps one JSON-LD Event to our Event, or null if it is irrelevant, outside SA/online, or incomplete. */
-export function toEvent(o: Json, source: string, always = false): Event | null {
+/** `scoped`: the search was limited to Cape Town, so online events there count as South African. */
+export function toEvent(o: Json, source: string, always = false, scoped = false): Event | null {
   const title = str(o.name);
   const url = str(o.url);
   const start = str(o.startDate);
@@ -86,7 +102,7 @@ export function toEvent(o: Json, source: string, always = false): Event | null {
 
   let place: Pick<Event, 'mode' | 'country' | 'province' | 'city' | 'venue'>;
   if (mode === 'online') {
-    place = { mode, country: null };
+    place = { mode, country: scoped ? 'ZA' : null };
   } else {
     const found = physical.map(saPlace).find(Boolean);
     if (!found) return null;
@@ -94,7 +110,9 @@ export function toEvent(o: Json, source: string, always = false): Event | null {
     place = { mode, country: 'ZA', ...where, ...(venue ? { venue } : {}) };
   }
 
-  const organiser = str(arr(o.organizer)[0]?.name) || source;
+  // Luma lists hosts as Person: never store people's names.
+  const organiser = str(arr(o.organizer).find((x) => x && !arr(x['@type']).includes('Person'))?.name) || source;
+  const price = priceOf(o);
   // hostname + path, so the same last segment on two sites (wits.ac.za/events/hackathon/, up.ac.za/...) stays distinct
   const u = new URL(url);
   const slug = `${u.hostname.replace(/^www\./, '')}${u.pathname}`.toLowerCase().replace(/\W+/g, '-').replace(/^-+|-+$/g, '') || title.toLowerCase().replace(/\W+/g, '-');
@@ -104,12 +122,14 @@ export function toEvent(o: Json, source: string, always = false): Event | null {
     id: `${source}-${slug}`,
     title,
     organiser,
-    kind: HACK.test(title) ? 'hackathon' : 'competition',
+    kind: kindOf(title),
     ...place,
     start,
     end,
     // Offset-less times from an SA listing are SAST wall time.
     ...(place.country === 'ZA' && (offsetless(start) || offsetless(end)) ? { timezone: 'Africa/Johannesburg' } : {}),
+    audience: ['university', 'professional'],
+    ...(price ? { price } : {}),
     url,
     tags: arr(o.keywords).flatMap((k) => String(k).split(',')).map((k) => k.trim().toLowerCase()).filter(Boolean),
     source,
@@ -118,10 +138,10 @@ export function toEvent(o: Json, source: string, always = false): Event | null {
   };
 }
 
-export function eventsFromHtml(html: string, source: string, always = false): Event[] {
+export function eventsFromHtml(html: string, source: string, always = false, scoped = false): Event[] {
   return jsonLdEvents(html).flatMap((o) => {
     try {
-      return toEvent(o, source, always) ?? [];
+      return toEvent(o, source, always, scoped) ?? [];
     } catch {
       return []; // one malformed item must not fail the whole page
     }
@@ -161,12 +181,14 @@ interface SiteOptions {
   maxPages?: number;
   /** Skip the hackathon/competition relevance test (every event on these pages is relevant). */
   always?: boolean;
+  /** The search pages are limited to Cape Town, so online events get country ZA. */
+  scoped?: boolean;
   /** Reads the page URLs when fetching, instead of fixing them up front (data-driven sources). */
   urls?: () => string[];
 }
 
 /** A source whose raw items are HTML pages (search pages plus linked event pages). */
-export function jsonLdSource({ name, searchUrls, linkPattern, maxPages = 25, always, urls }: SiteOptions): Source {
+export function jsonLdSource({ name, searchUrls, linkPattern, maxPages = 25, always, scoped, urls }: SiteOptions): Source {
   return {
     name,
     async fetch() {
@@ -197,7 +219,7 @@ export function jsonLdSource({ name, searchUrls, linkPattern, maxPages = 25, alw
       if (!pages.length) throw new Error(`${name}: no pages could be fetched`);
       return pages;
     },
-    parse: (raw) => (raw as string[]).flatMap((html) => eventsFromHtml(html, name, always)),
+    parse: (raw) => (raw as string[]).flatMap((html) => eventsFromHtml(html, name, always, scoped)),
   };
 }
 
@@ -215,6 +237,13 @@ export const LUMA_LINK = /^\/(?!(?:discover|explore|signin|search|home|calendars
 // Luma's search is client-rendered (404 for crawlers); the city pages serve a JSON-LD ItemList of popular events.
 export const luma = jsonLdSource({
   name: 'luma',
-  searchUrls: ['https://luma.com/capetown', 'https://luma.com/joburg'],
+  searchUrls: ['https://luma.com/capetown'],
   linkPattern: LUMA_LINK,
+});
+
+// Meetup's Technology category for Cape Town; the page serves schema.org Event JSON-LD.
+export const meetup = jsonLdSource({
+  name: 'meetup',
+  searchUrls: ['https://www.meetup.com/find/?location=za--Cape%20Town&source=EVENTS&categoryId=546'],
+  scoped: true,
 });
