@@ -432,3 +432,22 @@ Assertion changes:
 - `src/stage19.test.tsx`: share text second line (f). `src/submit.test.tsx`: mailto subject 'Event%20submission' and the About link name 'Submit an event' (f).
 
 Shortcuts: an overnight occurrence stays in the list for the whole day after it started (day-based, not time-based). Not eyeballed in a browser.
+
+## 2026-12-05 - Stage 25: review fixes, UI, accessibility and link previews
+
+Built:
+- (a)/(b) `src/App.tsx`: the week view is split into 'This week' (starts today..Sunday), 'Still running' (started before today, sorted by end date; shown only when non-empty) and 'Later in Cape Town', each with its own count. The 'This week (N)' tab count is the This week section only. `day` exported from `src/lib/week.ts`.
+- (c) Empty This week / Later sections: 'No Cape Town events listed yet.' plus 'Know one? Submit it' (`#/submit`). On the week tab the sections show even when nothing is listed (unless filters hide everything).
+- (d) Share, calendar and View event links lose `aria-label`; visible text plus `<span class="sr-only">: <title> (opens in a new tab)</span>`; `.sr-only` added to `src/App.css`. The arrow on View event is aria-hidden.
+- (e) Events page `document.title` is '<SITE_NAME>: <TAGLINE>'. `vite.og.ts` now injects `<title>`, og:site_name, og:title, og:description and twitter:card from `src/lib/site.ts`; those literals are gone from `index.html` (its `<title>` is empty until build/dev transform).
+- (f) `ogTags(siteUrl, hasImage = true)` omits og:image and its width/height without `public/og.png`; twitter:card is summary_large_image only with og:image, else summary.
+- (g) `Root.tsx` tracks only '#/', '#/submit', '#/about' (anything else counts as '#/'); `track.ts` pending queue capped at 20.
+- Tests: `src/stage25.test.tsx`. 319 pass; `npm run build` passes, dist title is correct, no '%VITE_'.
+
+Assertion changes (intent kept):
+- `src/App.test.tsx`: View event link name regex `/view event running hack/i` -> `/^view event.*running hack/i` (new accessible name, d).
+- `src/stage19.test.tsx`: share link names -> 'Share on WhatsApp: <title> (opens in a new tab)' (d).
+- `src/stage20.test.tsx`: calendar link name 'Remind me to register' -> `/^Remind me to register/` (d).
+- `src/stage22.test.tsx`, `src/regression2.test.tsx`: events page document.title is now '<SITE_NAME>: <TAGLINE>' (e). K3a/K3b/K3c and regression/regression3 untouched.
+
+Shortcuts: the og.png-present case was tested through `ogPlugin(url, bool)`, not a real build without the file; not eyeballed in a browser. The week-tab 'Nothing in this mode.' status still shows when the whole week tab is empty.
