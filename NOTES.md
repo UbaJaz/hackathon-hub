@@ -465,3 +465,14 @@ Assertion changes: none (regression, regression2, regression3, K3a/K3b/K3c untou
 Shortcuts: the TECH word list matches descriptions too, so a vague description ("data", "code") can let a non-tech event through; Meetup online events are not limited to Cape Town groups; luma pages with no Cape Town tech events give 0.
 
 Follow-up fixes: the first live scrape wrote events without `audience`, which broke the stage 21 migration test (every event needs an audience). `scripts/scrape/index.ts` now defaults scraped events to ['university', 'professional'] and the data was rescraped (same per-source counts as above). The Luma fixture `luma-event.html` had a Person organiser with a real-looking name; it is now 'Placeholder Host'.
+
+## 2026-12-06 - Stage 27: This week on weekends
+
+Built: `weekEnd` in `src/lib/week.ts` now ends Monday to Friday on the coming Sunday, and Saturday and Sunday on the Sunday of the following week. The site and `npm run week` both use it, so a Sunday message covers 'Sun 6 - Sun 13 Dec'. New tests: `weekEnd` on Fri, Sat, Sun, Mon; Cape Town event on Tue 8 Dec is This week (not Later) on Sun 6 Dec; the week message for 2026-12-06 lists a 10 Dec event with the new header.
+
+Assertion changes (deliberate, same intent):
+- `src/stage22.test.tsx` 'ends on the coming Sunday': Saturday 2026-12-05 and Sunday 2026-12-06 now expect 2026-12-13 (were 2026-12-06).
+- `src/stage22.test.tsx` 'puts events on the right side of Sunday': today changed from Saturday 2026-12-05 to Thursday 2026-12-03, since Saturday's week now includes 7 Dec; the in/out/past expectations are unchanged.
+- `tests/stage23.test.ts` 'shows a single day in the header on a Sunday' became 'on a Sunday the header covers the coming week': 2026-12-13 now gives '(Sun 13 - Sun 20 Dec)' (was '(Sun 13 Dec)').
+
+Regression tests and K3a/K3b/K3c untouched. The `today === sun` branch in `weekMessage` is now unreachable and left in place.
