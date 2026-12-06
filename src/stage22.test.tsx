@@ -18,8 +18,10 @@ const ev = (o: Partial<Event>): Event =>
 describe('This week range (SAST)', () => {
   it('ends on the coming Sunday', () => {
     expect(weekEnd('2026-11-30')).toBe('2026-12-06'); // Monday
-    expect(weekEnd('2026-12-05')).toBe('2026-12-06'); // Saturday
-    expect(weekEnd('2026-12-06')).toBe('2026-12-06'); // Sunday: just today
+    expect(weekEnd('2026-12-11')).toBe('2026-12-13'); // Friday
+    expect(weekEnd('2026-12-05')).toBe('2026-12-13'); // Saturday: the following week
+    expect(weekEnd('2026-12-06')).toBe('2026-12-13'); // Sunday: the following week
+    expect(weekEnd('2026-12-07')).toBe('2026-12-13'); // Monday
   });
   it('uses the SAST day, not the machine clock', () => {
     // 2026-12-05 23:30 UTC is already Sunday 6 Dec 01:30 in SAST
@@ -28,9 +30,14 @@ describe('This week range (SAST)', () => {
   });
   it('puts events on the right side of Sunday', () => {
     const events = [ev({ id: 'in', start: '2026-12-06', end: '2026-12-06' }), ev({ id: 'out', start: '2026-12-07', end: '2026-12-07' }), ev({ id: 'past', start: '2026-12-01', end: '2026-12-02' })];
-    const v = weekView(events, '2026-12-05');
+    const v = weekView(events, '2026-12-03');
     expect(v.week.map((e) => e.id)).toEqual(['in']);
     expect(v.later.map((e) => e.id)).toEqual(['out']);
+  });
+  it('on a Sunday, a Tuesday Cape Town event is This week, not Later', () => {
+    const v = weekView([ev({ id: 'tue', start: '2026-12-08', end: '2026-12-08' })], '2026-12-06');
+    expect(v.week.map((e) => e.id)).toEqual(['tue']);
+    expect(v.later).toEqual([]);
   });
   it('includes online SA events, sorted by start', () => {
     const v = weekView([ev({ id: 'b', start: '2026-12-04', end: '2026-12-04' }), ev({ id: 'a', mode: 'online', city: null, province: null, start: '2026-12-03T18:00:00+02:00', end: '2026-12-03T19:00:00+02:00' })], '2026-12-03');

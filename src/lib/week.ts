@@ -4,8 +4,11 @@ import { nearMe, onlineSouthAfrica } from './modes';
 import { nextOccurrence, occurrences } from './repeats';
 import { windowEnd } from './view';
 
-/** The coming Sunday (SAST), or `today` itself when it is a Sunday. */
-export const weekEnd = (today: string): string => addDays(today, (7 - new Date(`${today}T00:00:00Z`).getUTCDay()) % 7);
+/** The coming Sunday (SAST); on Saturday and Sunday, the Sunday of the following week. */
+export const weekEnd = (today: string): string => {
+  const dow = new Date(`${today}T00:00:00Z`).getUTCDay();
+  return addDays(today, dow === 0 ? 7 : dow === 6 ? 8 : 7 - dow);
+};
 
 export const day = (v: string, e: Event, isEnd: boolean) => (v.includes('T') ? todayInSA(new Date(toMs(v, e.timezone, isEnd))) : v);
 const CAPE_TOWN = { city: 'Cape Town', radiusKm: 50 };

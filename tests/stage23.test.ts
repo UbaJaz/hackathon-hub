@@ -93,7 +93,10 @@ describe('week message', () => {
     expect(msg).not.toContain('School Expo');
     expect(msg).toContain('Open Day');
   });
-  it('shows a single day in the header on a Sunday', () => {
-    expect(weekMessage([], '2026-12-13').split('\n')[0]).toBe('This week in Cape Town tech & science (Sun 13 Dec)');
+  it('on a Sunday the header covers the coming week', () => {
+    expect(weekMessage([], '2026-12-13').split('\n')[0]).toBe('This week in Cape Town tech & science (Sun 13 - Sun 20 Dec)');
+    const msg = weekMessage([ev({ title: 'Thursday Meetup', start: '2026-12-10T18:00:00+02:00', end: '2026-12-10T20:00:00+02:00' })], '2026-12-06');
+    expect(msg.split('\n')[0]).toBe('This week in Cape Town tech & science (Sun 6 - Sun 13 Dec)');
+    expect(msg).toContain('Thursday Meetup');
   });
 });
