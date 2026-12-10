@@ -159,8 +159,13 @@ function Hub({ events = EVENTS, today = todayInSA() }: { events?: Event[]; today
 
   return (
     <main>
-      <h1>{SITE_NAME}</h1>
-      <p className="meta">{TAGLINE}. Times in SAST.</p>
+      <header className="hero">
+        <h1>{SITE_NAME}</h1>
+        <p className="lead">{TAGLINE}. Times in SAST.</p>
+        <p className="lead small">
+          Hackathons, competitions, meetups, talks and workshops in one place, so you stop finding out the week after.
+        </p>
+      </header>
       <div className="tabs" role="group" aria-label="Mode">
         {TABS.map((t) => (
           <button key={t.id} type="button" aria-pressed={prefs.tab === t.id} onClick={() => update({ tab: t.id })}>

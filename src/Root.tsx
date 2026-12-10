@@ -51,6 +51,7 @@ export default function Root() {
     <>
       <a href="#/" className="skip" onClick={skip}>Skip to content</a>
       <nav className="nav" aria-label="Site">
+        <img src="/favicon.svg" alt="" width="28" height="28" className="logo" />
         <a href="#/" aria-current={Page ? undefined : 'page'}>Events</a>
         <a href="#/submit" aria-current={Page === Submit ? 'page' : undefined}>Submit an event</a>
         <a href="#/about" aria-current={Page === About ? 'page' : undefined}>About</a>

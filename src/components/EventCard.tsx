@@ -39,7 +39,7 @@ export default function EventCard({ event: e, today }: { event: Event; today: st
       <h3>{e.title}</h3>
       <p className="meta">{e.organiser}</p>
       {e.repeats && <p className="repeat">{repeatText(e.repeats)}</p>}
-      <p>{formatRange(e)}</p>
+      <p className="when">{formatRange(e)}</p>
       {e.registration_closes && <p>Registration closes {formatDate(e.registration_closes)}</p>}
       <p>{locationText(e)}</p>
       {e.prize && <p className="prize">Prize: {e.prize}</p>}
@@ -53,8 +53,10 @@ export default function EventCard({ event: e, today }: { event: Event; today: st
           <li key={a}>{a.replace('-', ' ')}</li>
         ))}
       </ul>
+      <div className="actions">
       {/* noopener only: organisers should see the hub as the referrer */}
       <a
+        className="go"
         href={e.url}
         target="_blank"
         rel="noopener"
@@ -76,6 +78,7 @@ export default function EventCard({ event: e, today }: { event: Event; today: st
         {cal.label}
         <span className="sr-only">: {e.title} (opens in a new tab)</span>
       </a>
+      </div>
     </li>
   );
 }
