@@ -84,7 +84,7 @@ export function Submit({ email = SUBMIT_EMAIL, repo = SUBMIT_REPO }: { email?: s
   return (
     <main>
       <h1>Submit an event</h1>
-      <p className="meta">Fill in the details, then send them by email or as a GitHub issue. Nothing is stored on this site.</p>
+      <p className="meta">Fill in the details, then send them {email && repo ? 'by email or as a GitHub issue' : email ? 'by email' : 'as a GitHub issue'}. Nothing is stored on this site.</p>
       {email && repo && (
         <p className="meta">
           Your email, if you add it, is only put in the email. It is never put in the public GitHub issue.
