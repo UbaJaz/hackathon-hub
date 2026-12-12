@@ -1,10 +1,31 @@
-# Hackathon Hub (Cape Town tech and science events)
+# Hackathon Hub
 
-Tech and science events in Cape Town for students: a static website listing hackathons, competitions, meetups, talks and workshops for the next 12 months. It opens on a This week view (Cape Town plus online SA events, today to Sunday). Three modes: **Near me** (province, city, radius), **Online in SA**, and **Online worldwide** (only events whose live hours fit 08:00-22:00 SAST). There is no backend or database: events live in `data/events.json` and are bundled into the site at build time.
+Tech and science events in Cape Town for students, in one place: hackathons, competitions, meetups, talks and workshops, so you stop hearing about them the week after.
 
-Unverified events and events with estimated dates carry a visible badge. All times are shown in SAST (Africa/Johannesburg).
+[![CI](https://github.com/UbaJaz/hackathon-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/UbaJaz/hackathon-hub/actions/workflows/ci.yml) React, TypeScript and Vite. No backend, no cookies, no sign-up.
 
-**Direction (Dec 2026):** the site is moving from SA hackathons to tech and science events in Cape Town for university students, with high school and professional events included and tagged. Hackathons in SA are too rare to fill it; most good events (founder meetups like Lean Startup, Africa Tech Fest, Coolest Projects, science centre open days, Playtopia, GeekFest) are found by hand. Planned next (stages 21-23 in PLAN.md): more event kinds, audience, price and weekly repeats; a "This week in Cape Town" view; `npm run add` to add an event in under a minute; `npm run week` for a weekly WhatsApp message.
+## Try it
+
+**Live site: https://capetown-hackathon-hub.vercel.app** (no login).
+
+| This week | On a phone | Submit an event |
+|---|---|---|
+| ![This week view](docs/showcase/1-this-week.png) | ![Mobile view](docs/showcase/4-mobile.png) | ![Submit page](docs/showcase/2-submit.png) |
+
+## What it does
+
+- Opens on **This week**: Cape Town and online South African events from today to Sunday, then events that are still running.
+- **Near me** (province, city, radius), **Online in SA**, and **Online worldwide** (only events whose live hours fit 08:00-22:00 SAST).
+- Search, and filter by kind, audience (university, high school, professional), price and tag.
+- Every event links out, shares to WhatsApp and adds to Google Calendar. Unverified events and estimated dates are labelled. All times are in SAST.
+- Organisers submit events through a form that opens a pre-filled GitHub issue.
+- Scrapers pull public events from Devpost, Zindi, Meetup, dev.events, MLH and others into `data/events.json`, which is bundled into the site at build time. `npm run add <url>` adds a hand-found event in under a minute, and `npm run week` writes a WhatsApp-ready message for a student group.
+
+Coverage is the weak spot: the scrapers find plenty of online events but few in-person Cape Town ones, so local events are added by hand.
+
+## How it was built
+
+Built by Jaswin Chinthala with Claude Code; Ubayd Hattas set up the CI, Dependabot and the weekly repo health check. A small PowerShell "autobuilder" turns the approved plan in [PLAN.md](PLAN.md) into stages and runs Claude Code on one stage at a time, each ending in tests and a commit; separate reviewer agents then checked finished stages for logic, accessibility, privacy and test quality, and their findings became fix stages. [NOTES.md](NOTES.md) is the build log. 336 tests run in CI on every push.
 
 ## Setup
 
@@ -94,7 +115,7 @@ Add an object to `data/events.json` (keep `verified: true` only if you checked i
 }
 ```
 
-`kind` is `hackathon` or `competition`; `mode` is `in-person`, `online` or `hybrid`; `country` is a two-letter code or `null` for worldwide. Dates are ISO strings; a date-only `end` means the end of that day. Invalid events are skipped with a console warning, so check `npm test` and the browser console.
+`kind` is one of `hackathon`, `competition`, `meetup`, `talk`, `workshop`, `open-day`, `expo`, `conference` or `community`; `mode` is `in-person`, `online` or `hybrid`; `country` is a two-letter code or `null` for worldwide. Dates are ISO strings; a date-only `end` means the end of that day. Invalid events are skipped with a console warning, so check `npm test` and the browser console.
 
 ## Deploying to Vercel (free)
 
@@ -109,7 +130,6 @@ To refresh the data: run `npm run scrape` locally, commit `data/events.json`, pu
 
 ## Roadmap
 
-- Phase 3 (stages 21-23, proposed): Cape Town tech and science events for students; kinds, audience, price, weekly repeats; This week view; quick add; weekly WhatsApp message.
 - Later: people subscribe and get each week's events on WhatsApp directly (needs the WhatsApp Business API, opt-in consent under POPIA, and a small backend), other cities, and hosting our own events.
 - Check or replace the guessed URLs in `data/sources.json`; verify MLH, Zindi and dev.events parsing against live pages.
 - Fix the LinkedIn selectors against the real page; store post dates as ISO.
