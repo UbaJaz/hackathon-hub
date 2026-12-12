@@ -102,6 +102,14 @@ h2 { font-size: 1.25rem; letter-spacing: -0.01em; }
 .actions a.go { background: var(--accent); color: #fff; padding: 0.3rem 0.75rem; border-radius: 6px; }
 .actions a.go:hover { background: var(--accent-dark); text-decoration: none; }
 @media (min-width: 64rem) {
-  form.filters { grid-template-columns: 2fr 1fr 1fr auto 1fr; align-items: end; }
-  form.filters label.check { padding-bottom: 0.6rem; }
+  form.filters[role='search'] { grid-template-columns: 2fr 1fr 1fr auto 1fr; align-items: end; }
+  form.filters[role='search'] label.check { padding-bottom: 0.6rem; }
+}
+/* The submit form reuses .filters: even columns, fields lined up on their inputs */
+@media (min-width: 40rem) { form.filters:not([role='search']) { grid-template-columns: repeat(3, 1fr); align-items: end; } }
+/* Phones: two filters a row, so the events start sooner */
+@media (max-width: 39.99rem) {
+  form.filters[role='search'] { grid-template-columns: 1fr 1fr; align-items: end; }
+  form.filters[role='search'] > :first-child { grid-column: 1 / -1; }
+  form.filters[role='search'] label.check { padding-bottom: 0.6rem; }
 }
